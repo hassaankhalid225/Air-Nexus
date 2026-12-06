@@ -97,7 +97,7 @@ Paid and confirmed so far ${formatPKR(l.paidConfirmed)}, so **${formatPKR(l.netP
       return `${head} milestones:\n${[...p.milestones].sort((a, b) => a.position - b.position).map((m) => `- ${m.title}: ${MILESTONE_STATUS_LABEL[m.status]} (${formatPKR(m.amount)})`).join("\n")}`;
     case "payments":
       return p.payments.length
-        ? `${head} payments (recorded on the Payments tab, by bank, cash or cheque):\n${p.payments.map((pay) => `- ${formatPKR(pay.amount)} by ${pay.method} on ${formatDate(pay.paidOn)} — ${pay.confirmedAt ? "confirmed" : "awaiting confirmation"}`).join("\n")}`
+        ? `${head} payments (recorded on the Payments tab, by bank, cash or cheque):\n${p.payments.map((pay) => `- ${formatPKR(pay.amount)} by ${pay.method} on ${formatDate(pay.paidOn)} — ${pay.withdrawnAt ? "withdrawn by owner, not counted" : pay.confirmedAt ? "confirmed" : pay.disputedAt ? `disputed by contractor: ${pay.disputeNote ?? "no reason given"}` : "awaiting confirmation"}`).join("\n")}`
         : `${head} has no payments recorded yet. The owner records them on the Payments tab (bank, cash or cheque) and the contractor confirms receipt.`;
     default: {
       const verified = p.milestones.filter((m) => m.status === "verified").length;
