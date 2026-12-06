@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionForm } from "@/components/ui/action-form";
 import { signup } from "../actions";
-import { FieldError, FormMessage, SubmitButton, inputClass, labelClass } from "@/components/ui/form";
+import { FieldError, FormMessage, FormPendingContext, SubmitButton, inputClass, labelClass } from "@/components/ui/form";
 
 export function SignupForm() {
-  const [state, action] = useActionState(signup, null);
+  const { state, isPending, formRef, onSubmit } = useActionForm(signup);
   return (
-    <form action={action} className="mt-6 space-y-4" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+      <FormPendingContext value={isPending}>
       <FormMessage state={state} />
       <p className="rounded-md bg-blueprint-soft px-3 py-2 text-xs text-blueprint">
         Sign-up is for owners. You&apos;ll add your contractor and create their login when you start a project.
@@ -28,6 +29,7 @@ export function SignupForm() {
         <FieldError errors={state?.fieldErrors?.password} />
       </div>
       <SubmitButton pendingText="Creating account…" className="w-full">Create account</SubmitButton>
+      </FormPendingContext>
     </form>
   );
 }

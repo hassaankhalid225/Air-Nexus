@@ -18,8 +18,19 @@ export const newContractorSchema = z.object({
   contractorPassword: z.string().min(8, "Contractor's password needs at least 8 characters").max(100),
 });
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** True for a well-formed uuid; anything else must not reach a Postgres uuid column (it throws). */
+export const isUuid = (v: string) => UUID_RE.test(v);
+
+const trim = (v: unknown) => (typeof v === "string" ? v.trim() : v);
+// Blank or whitespace-only input must fail as "not a number" — z.coerce.number() would turn it into 0.
+const blankToUndefined = (v: unknown) => (trim(v) === "" ? undefined : trim(v));
+
+const wholeNumber = (label: string) =>
+  z.preprocess(blankToUndefined, z.coerce.number({ message: `${label} must be a number` }).int(`${label} must be a whole number`));
+
 const rupees = (label: string) =>
-  z.coerce.number({ message: `${label} must be a number` }).int(`${label} must be whole rupees`);
+  z.preprocess(blankToUndefined, z.coerce.number({ message: `${label} must be a number` }).int(`${label} must be whole rupees`));
 
 export const projectSchema = z.object({
   title: z.string().trim().min(3, "Give the project a name").max(80),
@@ -29,7 +40,7 @@ export const projectSchema = z.object({
     .array(
       z.object({
         title: z.string().trim().min(2, "Name each milestone").max(80),
-        amount: rupees("Amount").min(1000, "At least Rs 1,000").max(500_000_000),
+        amount: rupees("Amount").pipe(z.number().min(1000, "At least Rs 1,000").max(500_000_000)),
       }),
     )
     .min(1, "Add at least one milestone")
@@ -40,17 +51,18 @@ export const changeSchema = z.object({
   title: z.string().trim().min(4, "Describe the change in a few words").max(100),
   description: z.string().trim().min(10, "Explain what changes on site (10+ characters)").max(1000),
   category: z.enum(["owner_change", "contractor_error", "site_condition"], { message: "Choose who caused it" }),
-  amount: z.union([z.literal(""), rupees("Amount").min(-50_000_000).max(50_000_000)]).optional(),
-  extraDays: z.union([z.literal(""), z.coerce.number().int().min(0, "Days can't be negative").max(365)]).optional(),
+  // Optional here: "" means "not priced yet" (owner raising a change); whitespace counts as "".
+  amount: z.preprocess(trim, z.union([z.literal(""), rupees("Amount").pipe(z.number().min(-50_000_000).max(50_000_000))])).optional(),
+  extraDays: z.preprocess(trim, z.union([z.literal(""), wholeNumber("Days").pipe(z.number().min(0, "Days can't be negative").max(365))])).optional(),
 });
 
 export const quoteSchema = z.object({
-  amount: rupees("Amount").min(-50_000_000).max(50_000_000),
-  extraDays: z.coerce.number({ message: "Days must be a number" }).int().min(0, "Days can't be negative").max(365),
+  amount: rupees("Amount").pipe(z.number().min(-50_000_000).max(50_000_000)),
+  extraDays: wholeNumber("Days").pipe(z.number().min(0, "Days can't be negative").max(365)),
 });
 
 export const paymentSchema = z.object({
-  amount: rupees("Amount").min(1, "Amount must be more than 0").max(500_000_000),
+  amount: rupees("Amount").pipe(z.number().min(1, "Amount must be more than 0").max(500_000_000)),
   method: z.enum(["bank", "cash", "cheque"], { message: "Choose how it was paid" }),
   reference: z.string().trim().max(80).optional(),
   note: z.string().trim().max(200).optional(),

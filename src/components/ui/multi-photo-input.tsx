@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { MAX_PHOTO_BYTES, MAX_UPLOAD_TOTAL_BYTES } from "@/lib/domain";
 
 const MAX_PHOTOS = 3;
 const MAX_SIDE_PX = 1600;
@@ -29,10 +30,13 @@ export function MultiPhotoInput({ name = "photos", label = "Photos of the finish
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Free the preview blob URLs when they are replaced or the form unmounts.
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+
   return (
     <div>
       <label className="block text-sm font-medium">
-        {label} <span className="font-normal text-muted">(up to {MAX_PHOTOS}; large photos are shrunk automatically)</span>
+        {label} <span className="font-normal text-muted">(up to {MAX_PHOTOS}, 3 MB together; large photos are shrunk automatically)</span>
         <input
           type="file"
           name={name}
@@ -49,11 +53,19 @@ export function MultiPhotoInput({ name = "photos", label = "Photos of the finish
             }
             setBusy(true);
             const shrunk = await Promise.all(picked.map(compress));
+            setBusy(false);
+            // Same limits as the server: 2 MB per photo, 3 MB for all of them together.
+            const tooBig = shrunk.some((f) => f.size > MAX_PHOTO_BYTES);
+            const total = shrunk.reduce((sum, f) => sum + f.size, 0);
+            if (tooBig || total > MAX_UPLOAD_TOTAL_BYTES) {
+              input.value = "";
+              setPreviews([]);
+              return setError(tooBig ? "One photo is still larger than 2 MB after shrinking — pick a smaller one." : "These photos together are larger than 3 MB — pick fewer.");
+            }
             const dt = new DataTransfer();
             shrunk.forEach((f) => dt.items.add(f));
             input.files = dt.files;
             setPreviews(shrunk.map((f) => URL.createObjectURL(f)));
-            setBusy(false);
           }}
           className="mt-1 block w-full text-sm file:mr-3 file:rounded file:border file:border-line file:bg-card file:px-3 file:py-1.5 file:text-sm"
         />

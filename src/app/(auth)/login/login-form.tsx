@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useRef } from "react";
+import { useActionForm } from "@/components/ui/action-form";
 import { login } from "../actions";
-import { FieldError, FormMessage, SubmitButton, inputClass, labelClass } from "@/components/ui/form";
+import { FieldError, FormMessage, FormPendingContext, SubmitButton, inputClass, labelClass } from "@/components/ui/form";
 
 const DEMO = [
   { label: "Owner — Ayesha Raza", email: "owner@budgetbrick.demo" },
@@ -10,12 +11,13 @@ const DEMO = [
 ];
 
 export function LoginForm() {
-  const [state, action] = useActionState(login, null);
+  const { state, isPending, formRef, onSubmit } = useActionForm(login);
   const emailRef = useRef<HTMLInputElement>(null);
   const passRef = useRef<HTMLInputElement>(null);
 
   return (
-    <form action={action} className="mt-6 space-y-4" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="mt-6 space-y-4" noValidate>
+      <FormPendingContext value={isPending}>
       <FormMessage state={state} />
       <div>
         <label htmlFor="email" className={labelClass}>Email</label>
@@ -46,6 +48,7 @@ export function LoginForm() {
           ))}
         </div>
       </div>
+      </FormPendingContext>
     </form>
   );
 }

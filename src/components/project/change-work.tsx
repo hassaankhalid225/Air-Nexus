@@ -4,6 +4,7 @@ import { reviewChangeWork, submitChangeWork } from "@/app/projects/actions";
 import { ActionForm } from "@/components/ui/action-form";
 import { SubmitButton, inputClass } from "@/components/ui/form";
 import { MultiPhotoInput } from "@/components/ui/multi-photo-input";
+import { PhotoViewer } from "@/components/ui/photo-viewer";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { formatDateTime } from "@/lib/format";
 import { PayItem } from "./pay-item";
@@ -36,10 +37,7 @@ export function ChangeWork({ c, isOwner, projectId, payment }: { c: ChangeOrder;
       {photos.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {photos.map((src, i) => (
-            <a key={i} href={src} target="_blank" rel="noreferrer" title="Open full size">
-              {/* eslint-disable-next-line @next/next/no-img-element -- stored data URL */}
-              <img src={src} alt={`CO-${c.number} work photo ${i + 1}`} className="h-24 w-36 rounded border border-line object-cover" />
-            </a>
+            <PhotoViewer key={i} src={src} alt={`CO-${c.number} work photo ${i + 1}`} className="h-24 w-36 rounded border border-line object-cover" />
           ))}
         </div>
       )}

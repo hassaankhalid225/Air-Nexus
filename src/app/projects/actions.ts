@@ -8,15 +8,16 @@ import { db } from "@/db";
 import { auditEvents, changeOrders, milestones, payments, projects, users } from "@/db/schema";
 import { requireUser, type SessionUser } from "@/lib/auth/session";
 import bcrypt from "bcryptjs";
-import { getProjectForUser, listContractorsForOwner } from "@/lib/projects";
-import { CATEGORY_LABEL, MAX_PHOTO_BYTES, isSigned } from "@/lib/domain";
+import { findProjectForUser, getProjectData, listContractorsForOwner } from "@/lib/projects";
+import { CATEGORY_LABEL, MAX_PHOTO_BYTES, MAX_UPLOAD_TOTAL_BYTES, contractRemaining, isSigned } from "@/lib/domain";
 import { formatPKR, formatSignedPKR } from "@/lib/format";
-import { changeSchema, newContractorSchema, paymentSchema, projectSchema, quoteSchema, type FormState } from "@/lib/validation";
+import { changeSchema, isUuid, newContractorSchema, paymentSchema, projectSchema, quoteSchema, type FormState } from "@/lib/validation";
 
-type Ctx = Awaited<ReturnType<typeof getProjectForUser>>;
+type Ctx = NonNullable<Awaited<ReturnType<typeof findProjectForUser>>>;
 
 const fail = (message: string): FormState => ({ ok: false, message });
 const done = (message: string): FormState => ({ ok: true, message });
+const PROJECT_GONE = fail("This project could not be found. Reload the page and try again.");
 
 function firstError(err: { issues: { path: PropertyKey[]; message: string }[] }) {
   const issue = err.issues[0];
@@ -45,11 +46,19 @@ async function audit(projectId: string, user: SessionUser, action: string, detai
   });
 }
 
+/** Returns null (instead of a 404 page) when the project id is bad or not this user's, so forms can show a message. */
 async function load(formData: FormData) {
   const user = await requireUser();
-  const ctx = await getProjectForUser(String(formData.get("projectId") ?? ""), user);
+  const ctx = await findProjectForUser(String(formData.get("projectId") ?? ""), user);
+  if (!ctx) return null;
   return { user, ctx, isOwner: ctx.project.ownerId === user.id, isContractor: ctx.project.contractorId === user.id };
 }
+
+/** Reads a uuid field from the form; malformed ids become null so Postgres never sees them. */
+const idField = (formData: FormData, key: string) => {
+  const v = String(formData.get(key) ?? "");
+  return isUuid(v) ? v : null;
+};
 
 const refresh = (ctx: Ctx) => revalidatePath(`/projects/${ctx.project.id}`, "layout");
 
@@ -130,7 +139,9 @@ export async function createProject(_prev: FormState, formData: FormData): Promi
 }
 
 export async function signBaseline(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isOwner } = await load(formData);
+  const loaded = await load(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isOwner } = loaded;
   const field = isOwner ? "ownerSignedAt" : "contractorSignedAt";
   if (ctx.project[field]) return done("You have already signed.");
   await db.update(projects).set({ [field]: new Date() }).where(eq(projects.id, ctx.project.id));
@@ -144,15 +155,16 @@ export async function signBaseline(_prev: FormState, formData: FormData): Promis
 
 async function loadMilestone(formData: FormData) {
   const base = await load(formData);
-  const [m] = await db
-    .select()
-    .from(milestones)
-    .where(and(eq(milestones.id, String(formData.get("milestoneId") ?? "")), eq(milestones.projectId, base.ctx.project.id)));
+  if (!base) return null;
+  const id = idField(formData, "milestoneId");
+  const [m] = id ? await db.select().from(milestones).where(and(eq(milestones.id, id), eq(milestones.projectId, base.ctx.project.id))) : [];
   return { ...base, m };
 }
 
 export async function startMilestone(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isContractor, m } = await loadMilestone(formData);
+  const loaded = await loadMilestone(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isContractor, m } = loaded;
   if (!m) return fail("Milestone not found.");
   if (!isContractor) return fail("Only the contractor starts work.");
   if (!isSigned(ctx.project)) return fail("Both parties must sign the baseline first.");
@@ -164,7 +176,9 @@ export async function startMilestone(_prev: FormState, formData: FormData): Prom
 }
 
 export async function submitProof(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isContractor, m } = await loadMilestone(formData);
+  const loaded = await loadMilestone(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isContractor, m } = loaded;
   if (!m) return fail("Milestone not found.");
   if (!isContractor) return fail("Only the contractor submits proof.");
   if (m.status !== "in_progress" && m.status !== "revision") return fail("This milestone is not open for proof.");
@@ -184,11 +198,14 @@ export async function submitProof(_prev: FormState, formData: FormData): Promise
 }
 
 export async function reviewMilestone(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isOwner, m } = await loadMilestone(formData);
+  const loaded = await loadMilestone(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isOwner, m } = loaded;
   if (!m) return fail("Milestone not found.");
   if (!isOwner) return fail("Only the owner verifies work.");
   if (m.status !== "submitted") return done("This milestone was already reviewed.");
   const decision = formData.get("decision");
+  if (decision !== "verify" && decision !== "revision") return fail("Choose Verify or Request revision.");
   if (decision === "verify") {
     await db.update(milestones).set({ status: "verified", verifiedAt: new Date() }).where(eq(milestones.id, m.id));
     await audit(ctx.project.id, user, "Verified milestone", `${m.title} · ${formatPKR(m.amount)} now due`);
@@ -206,7 +223,9 @@ export async function reviewMilestone(_prev: FormState, formData: FormData): Pro
 // ---------- Change orders ----------
 
 export async function raiseChange(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isContractor } = await load(formData);
+  const loaded = await load(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isContractor } = loaded;
   if (!isSigned(ctx.project)) return fail("Sign the baseline first — changes are measured against it.");
   const parsed = changeSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return fail(firstError(parsed.error));
@@ -218,15 +237,17 @@ export async function raiseChange(_prev: FormState, formData: FormData): Promise
   const days = parsed.data.extraDays === "" || parsed.data.extraDays === undefined ? null : parsed.data.extraDays;
 
   // Contractor errors are always free to the owner. A contractor who raises a change prices it at once.
+  // When the OWNER flags a contractor error it goes to the contractor first, to accept (fix at Rs 0) or contest.
   let status: "requested" | "quoted" = "requested";
   let finalAmount: number | null = null;
   let finalDays: number | null = null;
   if (category === "contractor_error") {
-    status = "quoted";
+    status = isContractor ? "quoted" : "requested";
     finalAmount = 0;
-    finalDays = days ?? 0;
+    finalDays = isContractor ? (days ?? 0) : null;
   } else if (isContractor) {
     if (amount === null || days === null) return fail("As the contractor, include the price and extra days.");
+    if (category === "site_condition" && amount <= 0) return fail("A site condition adds cost — enter a price above Rs 0.");
     status = "quoted";
     finalAmount = amount;
     finalDays = days;
@@ -254,25 +275,33 @@ export async function raiseChange(_prev: FormState, formData: FormData): Promise
     `${CATEGORY_LABEL[category]} · ${parsed.data.title}${finalAmount !== null ? ` · ${formatSignedPKR(finalAmount)}` : ""}`,
   );
   refresh(ctx);
-  return done(status === "quoted" ? `CO-${number} raised. Waiting for the owner's approval.` : `CO-${number} raised. Waiting for the contractor's quote.`);
+  if (status === "quoted") return done(`CO-${number} raised. Waiting for the owner's approval.`);
+  return done(
+    category === "contractor_error"
+      ? `CO-${number} sent to the contractor to accept the fix at Rs 0 or contest it.`
+      : `CO-${number} raised. Waiting for the contractor's quote.`,
+  );
 }
 
 async function loadChange(formData: FormData) {
   const base = await load(formData);
-  const [c] = await db
-    .select()
-    .from(changeOrders)
-    .where(and(eq(changeOrders.id, String(formData.get("changeId") ?? "")), eq(changeOrders.projectId, base.ctx.project.id)));
+  if (!base) return null;
+  const id = idField(formData, "changeId");
+  const [c] = id ? await db.select().from(changeOrders).where(and(eq(changeOrders.id, id), eq(changeOrders.projectId, base.ctx.project.id))) : [];
   return { ...base, c };
 }
 
 export async function quoteChange(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isContractor, c } = await loadChange(formData);
+  const loaded = await loadChange(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isContractor, c } = loaded;
   if (!c) return fail("Change order not found.");
   if (!isContractor) return fail("Only the contractor quotes a change.");
   if (c.status !== "requested") return done("This change was already quoted.");
+  if (c.category === "contractor_error") return fail("This is flagged as your error — accept the fix or contest it instead of quoting.");
   const parsed = quoteSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return fail(firstError(parsed.error));
+  if (c.category === "site_condition" && parsed.data.amount <= 0) return fail("A site condition adds cost — enter a price above Rs 0.");
   await db
     .update(changeOrders)
     .set({ status: "quoted", amount: parsed.data.amount, extraDays: parsed.data.extraDays, quotedAt: new Date() })
@@ -283,11 +312,14 @@ export async function quoteChange(_prev: FormState, formData: FormData): Promise
 }
 
 export async function decideChange(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isOwner, c } = await loadChange(formData);
+  const loaded = await loadChange(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isOwner, c } = loaded;
   if (!c) return fail("Change order not found.");
   if (!isOwner) return fail("Only the owner approves a change.");
   if (c.status !== "quoted") return done("This change is not waiting for a decision.");
   const decision = formData.get("decision");
+  if (decision !== "approve" && decision !== "reject") return fail("Choose Approve or Reject.");
   const note = String(formData.get("note") ?? "").trim().slice(0, 300) || null;
   if (decision === "reject" && !note) return fail("Give a reason for rejecting.");
   const status = decision === "approve" ? "approved" : "rejected";
@@ -305,8 +337,11 @@ export async function decideChange(_prev: FormState, formData: FormData): Promis
 // ---------- Payments ----------
 
 export async function recordPayment(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isOwner } = await load(formData);
+  const loaded = await load(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isOwner } = loaded;
   if (!isOwner) return fail("Only the owner records a payment.");
+  if (!isSigned(ctx.project)) return fail("Both parties must sign the baseline before any payment.");
   const parsed = paymentSchema.safeParse({
     amount: formData.get("amount"),
     method: formData.get("method"),
@@ -314,6 +349,10 @@ export async function recordPayment(_prev: FormState, formData: FormData): Promi
     note: formData.get("note") || undefined,
   });
   if (!parsed.success) return fail(firstError(parsed.error));
+  const { ledger } = await getProjectData(ctx.project.id);
+  const stillOwed = contractRemaining(ledger);
+  if (stillOwed <= 0) return fail("Nothing is left to pay on this contract (counting payments already sent).");
+  if (parsed.data.amount > stillOwed) return fail(`That is more than the ${formatPKR(stillOwed)} still owed on the contract (counting payments already sent).`);
   await db.insert(payments).values({ projectId: ctx.project.id, ...parsed.data });
   await audit(ctx.project.id, user, "Recorded payment", `${formatPKR(parsed.data.amount)} · ${parsed.data.method}${parsed.data.reference ? ` · ${parsed.data.reference}` : ""}`);
   refresh(ctx);
@@ -321,12 +360,10 @@ export async function recordPayment(_prev: FormState, formData: FormData): Promi
 }
 
 export async function confirmPayment(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isContractor } = await load(formData);
+  const loaded = await loadPayment(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isContractor, p } = loaded;
   if (!isContractor) return fail("Only the contractor confirms receipt.");
-  const [p] = await db
-    .select()
-    .from(payments)
-    .where(and(eq(payments.id, String(formData.get("paymentId") ?? "")), eq(payments.projectId, ctx.project.id)));
   if (!p) return fail("Payment not found.");
   if (p.confirmedAt) return done("Already confirmed.");
   if (p.withdrawnAt) return fail("The owner withdrew this payment.");
@@ -341,7 +378,9 @@ export async function confirmPayment(_prev: FormState, formData: FormData): Prom
 const MAX_WORK_PHOTOS = 3;
 
 export async function submitChangeWork(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isContractor, c } = await loadChange(formData);
+  const loaded = await loadChange(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isContractor, c } = loaded;
   if (!c) return fail("Change order not found.");
   if (!isContractor) return fail("Only the contractor submits proof of the change.");
   if (c.status !== "approved") return fail("Work can only be proved after the owner approves the change.");
@@ -349,6 +388,7 @@ export async function submitChangeWork(_prev: FormState, formData: FormData): Pr
   const files = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
   if (files.length === 0) return fail("Add at least one photo of the finished change.");
   if (files.length > MAX_WORK_PHOTOS) return fail(`Up to ${MAX_WORK_PHOTOS} photos per change.`);
+  if (files.reduce((sum, f) => sum + f.size, 0) > MAX_UPLOAD_TOTAL_BYTES) return fail("Photos together are larger than 3 MB — send fewer or smaller photos.");
   const photos: string[] = [];
   for (const f of files) {
     const p = await readPhoto(f);
@@ -368,11 +408,15 @@ export async function submitChangeWork(_prev: FormState, formData: FormData): Pr
 }
 
 export async function reviewChangeWork(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isOwner, c } = await loadChange(formData);
+  const loaded = await loadChange(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isOwner, c } = loaded;
   if (!c) return fail("Change order not found.");
   if (!isOwner) return fail("Only the owner checks the work.");
   if (c.workStatus !== "submitted") return done("This work was already reviewed.");
-  if (formData.get("decision") === "verify") {
+  const decision = formData.get("decision");
+  if (decision !== "verify" && decision !== "revision") return fail("Choose Verify or Reject.");
+  if (decision === "verify") {
     await db.update(changeOrders).set({ workStatus: "verified", workVerifiedAt: new Date() }).where(eq(changeOrders.id, c.id));
     await audit(ctx.project.id, user, `Verified work on CO-${c.number}`, c.amount ? `${formatSignedPKR(c.amount)} now due` : "No cost");
     refresh(ctx);
@@ -390,10 +434,14 @@ export async function reviewChangeWork(_prev: FormState, formData: FormData): Pr
 
 /** Owner pays for one verified milestone or change order; the contractor still confirms receipt. */
 export async function payForItem(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isOwner } = await load(formData);
+  const loaded = await load(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isOwner } = loaded;
   if (!isOwner) return fail("Only the owner sends payments.");
+  if (!isSigned(ctx.project)) return fail("Both parties must sign the baseline before any payment.");
   const kind = formData.get("kind") === "change" ? "change" : "milestone";
-  const itemId = String(formData.get("itemId") ?? "");
+  const itemId = idField(formData, "itemId");
+  if (!itemId) return fail("That item could not be found. Reload the page and try again.");
   const parsed = paymentSchema.safeParse({
     amount: formData.get("amount"),
     method: formData.get("method"),
@@ -408,6 +456,7 @@ export async function payForItem(_prev: FormState, formData: FormData): Promise<
     if (m.status !== "verified") return fail("Verify the work before paying for it.");
     const [paid] = await db.select({ id: payments.id }).from(payments).where(and(eq(payments.milestoneId, m.id), isNull(payments.withdrawnAt)));
     if (paid) return done("A payment for this milestone is already recorded.");
+    if (parsed.data.amount !== m.amount) return fail(`Pay the full ${formatPKR(m.amount)} for this milestone. Use the Payments tab for other amounts.`);
     label = m.title;
   } else {
     const [c] = await db.select().from(changeOrders).where(and(eq(changeOrders.id, itemId), eq(changeOrders.projectId, ctx.project.id)));
@@ -416,6 +465,7 @@ export async function payForItem(_prev: FormState, formData: FormData): Promise<
     if ((c.amount ?? 0) <= 0) return fail("Nothing to pay for this change.");
     const [paid] = await db.select({ id: payments.id }).from(payments).where(and(eq(payments.changeOrderId, c.id), isNull(payments.withdrawnAt)));
     if (paid) return done("A payment for this change is already recorded.");
+    if (parsed.data.amount !== c.amount) return fail(`Pay the full ${formatPKR(c.amount ?? 0)} for this change. Use the Payments tab for other amounts.`);
     label = `CO-${c.number} ${c.title}`;
   }
 
@@ -435,15 +485,16 @@ export async function payForItem(_prev: FormState, formData: FormData): Promise<
 
 async function loadPayment(formData: FormData) {
   const base = await load(formData);
-  const [p] = await db
-    .select()
-    .from(payments)
-    .where(and(eq(payments.id, String(formData.get("paymentId") ?? "")), eq(payments.projectId, base.ctx.project.id)));
+  if (!base) return null;
+  const id = idField(formData, "paymentId");
+  const [p] = id ? await db.select().from(payments).where(and(eq(payments.id, id), eq(payments.projectId, base.ctx.project.id))) : [];
   return { ...base, p };
 }
 
 export async function disputePayment(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isContractor, p } = await loadPayment(formData);
+  const loaded = await loadPayment(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isContractor, p } = loaded;
   if (!p) return fail("Payment not found.");
   if (!isContractor) return fail("Only the contractor can say a payment didn't arrive.");
   if (p.confirmedAt) return fail("You already confirmed this payment.");
@@ -458,12 +509,16 @@ export async function disputePayment(_prev: FormState, formData: FormData): Prom
 }
 
 export async function resolveDispute(_prev: FormState, formData: FormData): Promise<FormState> {
-  const { user, ctx, isOwner, p } = await loadPayment(formData);
+  const loaded = await loadPayment(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isOwner, p } = loaded;
   if (!p) return fail("Payment not found.");
   if (!isOwner) return fail("Only the owner resolves a payment dispute.");
   if (!p.disputedAt || p.confirmedAt || p.withdrawnAt) return done("This payment is not in dispute.");
 
-  if (formData.get("decision") === "withdraw") {
+  const decision = formData.get("decision");
+  if (decision !== "withdraw" && decision !== "resend") return fail("Choose Resend or Withdraw.");
+  if (decision === "withdraw") {
     await db.update(payments).set({ withdrawnAt: new Date() }).where(eq(payments.id, p.id));
     await audit(ctx.project.id, user, "Withdrew disputed payment", `${formatPKR(p.amount)} · never counted as paid`);
     refresh(ctx);
@@ -479,4 +534,59 @@ export async function resolveDispute(_prev: FormState, formData: FormData): Prom
   await audit(ctx.project.id, user, "Resent payment with proof", `${formatPKR(p.amount)} · ${proof}`);
   refresh(ctx);
   return done("Sent back to the contractor to confirm.");
+}
+
+// ---------- Owner flags a contractor error: the contractor accepts the fix or contests it ----------
+
+const CONTEST_CATEGORIES = ["owner_change", "site_condition"] as const;
+
+export async function respondToFault(_prev: FormState, formData: FormData): Promise<FormState> {
+  const loaded = await loadChange(formData);
+  if (!loaded) return PROJECT_GONE;
+  const { user, ctx, isContractor, c } = loaded;
+  if (!c) return fail("Change order not found.");
+  if (!isContractor) return fail("Only the contractor responds to a fault the owner raised.");
+  if (c.category !== "contractor_error" || c.status !== "requested") return done("This change is not waiting for your response.");
+
+  if (formData.get("decision") === "accept") {
+    const days = Number(String(formData.get("extraDays") ?? "0").trim() || "0");
+    if (!Number.isInteger(days) || days < 0 || days > 365) return fail("Days to fix must be a whole number from 0 to 365.");
+    const now = new Date();
+    await db
+      .update(changeOrders)
+      .set({ status: "approved", amount: 0, extraDays: days, quotedAt: now, decidedAt: now, decisionNote: null })
+      .where(eq(changeOrders.id, c.id));
+    await audit(ctx.project.id, user, `Accepted fault on CO-${c.number}`, `Will fix at Rs 0${days ? ` · ${days} days` : ""}`);
+    refresh(ctx);
+    return done("Accepted. Fix it on site, then upload photos of the corrected work for the owner to verify.");
+  }
+
+  const category = CONTEST_CATEGORIES.find((k) => k === formData.get("category"));
+  if (!category) return fail("Choose what it really is: an owner change or a site condition.");
+  const reason = String(formData.get("reason") ?? "").trim().slice(0, 300);
+  if (reason.length < 10) return fail("Explain why this isn't your error (10+ characters).");
+  const parsed = quoteSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail(firstError(parsed.error));
+  if (parsed.data.amount <= 0) return fail("A contested change needs a price above Rs 0.");
+  await db
+    .update(changeOrders)
+    .set({
+      status: "quoted",
+      category,
+      amount: parsed.data.amount,
+      extraDays: parsed.data.extraDays,
+      quotedAt: new Date(),
+      description: `${c.description}
+
+Contractor contests the fault: ${reason}`.slice(0, 2000),
+    })
+    .where(eq(changeOrders.id, c.id));
+  await audit(
+    ctx.project.id,
+    user,
+    `Contested fault on CO-${c.number}`,
+    `Says it is ${CATEGORY_LABEL[category].toLowerCase()} · ${formatSignedPKR(parsed.data.amount)} · ${reason}`,
+  );
+  refresh(ctx);
+  return done("Sent to the owner with your reason and price. They approve or reject it.");
 }

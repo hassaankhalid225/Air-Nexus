@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth/session";
 import { getProjectData, getProjectForUser } from "@/lib/projects";
 import { CATEGORY_LABEL, CHANGE_STATUS_LABEL, isSigned } from "@/lib/domain";
 import { formatDateTime, formatPKR, formatSignedPKR } from "@/lib/format";
-import { decideChange, quoteChange } from "../../actions";
+import { decideChange, quoteChange, respondToFault } from "../../actions";
 import { ActionForm } from "@/components/ui/action-form";
 import { SubmitButton, inputClass } from "@/components/ui/form";
 import { Badge, type Tone } from "@/components/ui/badge";
@@ -75,7 +75,9 @@ export default async function ChangesPage({
                       <h3 className="mt-0.5 font-medium">{c.title}</h3>
                       <div className="mt-1.5 flex flex-wrap gap-2">
                         <Badge tone={CATEGORY_TONE[c.category]}>{CATEGORY_LABEL[c.category]}</Badge>
-                        <Badge tone={STATUS_TONE[c.status]}>{CHANGE_STATUS_LABEL[c.status]}</Badge>
+                        <Badge tone={STATUS_TONE[c.status]}>
+                          {c.status === "requested" && c.category === "contractor_error" ? "Waiting for contractor" : CHANGE_STATUS_LABEL[c.status]}
+                        </Badge>
                       </div>
                     </div>
                     <div className="text-right">
@@ -99,7 +101,52 @@ export default async function ChangesPage({
                     <p className="mt-2 text-xs text-bad">Built off the signed drawing — the contractor fixes this at no cost to the owner.</p>
                   )}
 
-                  {!isOwner && c.status === "requested" && (
+                  {isOwner && c.status === "requested" && c.category === "contractor_error" && (
+                    <p className="mt-3 rounded-md border border-dashed border-line p-3 text-sm text-muted">
+                      Sent to the contractor. They either accept and fix it at Rs 0, or contest it with a reason and a price for you to approve or reject.
+                    </p>
+                  )}
+                  {!isOwner && c.status === "requested" && c.category === "contractor_error" && (
+                    <div className="mt-3 space-y-3 rounded-md border border-bad/30 bg-bad-soft/40 p-3">
+                      <p className="text-sm">
+                        The owner says this was built off the signed drawing. Accept to fix it at <span className="font-mono font-semibold">Rs 0</span> — or contest it if it wasn&apos;t your mistake.
+                      </p>
+                      <ActionForm action={respondToFault} hidden={{ ...hidden, changeId: c.id, decision: "accept" }} className="flex flex-wrap items-end gap-2">
+                        <div>
+                          <label htmlFor={`fixdays-${c.id}`} className="block text-xs font-medium">Days needed to fix</label>
+                          <input id={`fixdays-${c.id}`} name="extraDays" type="number" min="0" max="365" defaultValue={0} className={`${inputClass} h-9 w-28`} />
+                        </div>
+                        <SubmitButton variant="ok" pendingText="Accepting…">Accept &amp; fix at Rs 0</SubmitButton>
+                      </ActionForm>
+                      <details>
+                        <summary className="cursor-pointer text-sm text-bad hover:underline">Not my error — contest it</summary>
+                        <ActionForm action={respondToFault} hidden={{ ...hidden, changeId: c.id, decision: "contest" }} className="mt-2 grid gap-2 sm:grid-cols-3 sm:items-end">
+                          <div>
+                            <label htmlFor={`ccat-${c.id}`} className="block text-xs font-medium">It is really</label>
+                            <select id={`ccat-${c.id}`} name="category" required defaultValue="" className={inputClass}>
+                              <option value="" disabled>Choose…</option>
+                              <option value="owner_change">{CATEGORY_LABEL.owner_change}</option>
+                              <option value="site_condition">{CATEGORY_LABEL.site_condition}</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor={`camt-${c.id}`} className="block text-xs font-medium">Price (Rs)</label>
+                            <input id={`camt-${c.id}`} name="amount" type="number" min="1" step="1" required placeholder="e.g. 15000" className={`${inputClass} font-mono tabular`} />
+                          </div>
+                          <div>
+                            <label htmlFor={`cdays-${c.id}`} className="block text-xs font-medium">Extra days</label>
+                            <input id={`cdays-${c.id}`} name="extraDays" type="number" min="0" max="365" required defaultValue={0} className={inputClass} />
+                          </div>
+                          <div className="sm:col-span-3">
+                            <label htmlFor={`creason-${c.id}`} className="block text-xs font-medium">Why it isn&apos;t your error</label>
+                            <textarea id={`creason-${c.id}`} name="reason" required minLength={10} maxLength={300} rows={2} placeholder="Owner asked on site on 2 Dec to move the window; drawing rev B shows the old position." className={inputClass} />
+                          </div>
+                          <SubmitButton variant="danger" pendingText="Sending…" className="sm:col-span-3">Contest &amp; send to owner</SubmitButton>
+                        </ActionForm>
+                      </details>
+                    </div>
+                  )}
+                  {!isOwner && c.status === "requested" && c.category !== "contractor_error" && (
                     <ActionForm action={quoteChange} hidden={{ ...hidden, changeId: c.id }} className="mt-3 grid gap-2 rounded-md border border-dashed border-line p-3 sm:grid-cols-[1fr_120px_auto] sm:items-end">
                       <div>
                         <label htmlFor={`amt-${c.id}`} className="block text-sm font-medium">Price (Rs) — negative for a deduction</label>

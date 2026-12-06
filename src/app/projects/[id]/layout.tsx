@@ -3,6 +3,7 @@ import { ArrowLeft, MapPin } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getProjectData, getProjectForUser } from "@/lib/projects";
 import { ProjectTabs } from "@/components/project/tabs";
+import { waitingCounts } from "@/lib/domain";
 
 export default async function ProjectLayout({
   children,
@@ -17,8 +18,7 @@ export default async function ProjectLayout({
   const data = await getProjectData(id);
   const isOwner = project.ownerId === user.id;
   // Badges count items waiting on *this* user.
-  const changesForMe = data.changeOrders.filter((c) => (isOwner ? c.status === "quoted" : c.status === "requested")).length;
-  const paymentsForMe = isOwner ? 0 : data.payments.filter((p) => !p.confirmedAt).length;
+  const forMe = waitingCounts(isOwner ? "owner" : "contractor", data.milestones, data.changeOrders, data.payments);
 
   return (
     <div>
@@ -45,7 +45,7 @@ export default async function ProjectLayout({
           </p>
         </div>
         <div className="mt-4 border-b border-line">
-          <ProjectTabs id={id} counts={{ changes: changesForMe, payments: paymentsForMe }} />
+          <ProjectTabs id={id} counts={{ changes: forMe.changes, payments: forMe.payments }} />
         </div>
       </div>
       <div className="pt-6">{children}</div>

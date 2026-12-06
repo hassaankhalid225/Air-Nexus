@@ -1,7 +1,10 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+
+/** Pending flag for forms that submit from onSubmit (see useActionForm), where useFormStatus stays false. */
+export const FormPendingContext = createContext(false);
 
 export function SubmitButton({
   children,
@@ -18,7 +21,9 @@ export function SubmitButton({
   value?: string;
   className?: string;
 }) {
-  const { pending } = useFormStatus();
+  const status = useFormStatus();
+  const contextPending = useContext(FormPendingContext);
+  const pending = status.pending || contextPending;
   const styles = {
     primary: "bg-ink text-paper hover:bg-ink/85",
     secondary: "bg-card text-ink border border-line hover:border-ink/40",

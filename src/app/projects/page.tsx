@@ -3,7 +3,7 @@ import { Plus, MapPin } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { listProjects } from "@/lib/projects";
 import { formatPKR } from "@/lib/format";
-import { isSigned } from "@/lib/domain";
+import { isSigned, waitingCounts } from "@/lib/domain";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata = { title: "Projects — BudgetBrick" };
@@ -43,13 +43,12 @@ export default async function ProjectsPage() {
         </div>
       ) : (
         <ul className="mt-6 grid gap-4 md:grid-cols-2">
-          {projects.map(({ project, ownerName, contractorName, ledger, milestones, payments }) => {
+          {projects.map(({ project, ownerName, contractorName, ledger, milestones, changeOrders, payments }) => {
             const verified = milestones.filter((m) => m.status === "verified").length;
             const signed = isSigned(project);
+            const forMe = waitingCounts(isOwner ? "owner" : "contractor", milestones, changeOrders, payments);
             const waitingOnMe =
-              (isOwner && (milestones.some((m) => m.status === "submitted") || ledger.pendingChanges > 0)) ||
-              (!isOwner && payments.some((p) => !p.confirmedAt)) ||
-              !(isOwner ? project.ownerSignedAt : project.contractorSignedAt);
+              forMe.milestones + forMe.changes + forMe.payments > 0 || !(isOwner ? project.ownerSignedAt : project.contractorSignedAt);
             return (
               <li key={project.id}>
                 <Link href={`/projects/${project.id}`} className="block rounded-lg border border-line bg-card p-5 transition hover:border-ink/40">

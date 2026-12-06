@@ -6,7 +6,7 @@ import { SubmitButton, inputClass } from "@/components/ui/form";
 import { formatDate, formatPKR } from "@/lib/format";
 
 /**
- * Shown under verified work. Owner: "Send payment" (amount prefilled, editable).
+ * Shown under verified work. Owner: "Send payment" for the item's full agreed price.
  * Both: the payment's state once sent (awaiting contractor confirmation / received).
  */
 export function PayItem({
@@ -56,7 +56,8 @@ export function PayItem({
         <label htmlFor={`pay-amt-${itemId}`} className="flex items-center gap-1 text-sm font-medium">
           <Wallet className="size-4 text-brick" /> Send payment (Rs)
         </label>
-        <input id={`pay-amt-${itemId}`} name="amount" type="number" min={1} step={1} required defaultValue={amount} className={`${inputClass} font-mono tabular`} />
+        <input id={`pay-amt-${itemId}`} name="amount" type="number" readOnly value={amount} aria-describedby={`pay-amt-hint-${itemId}`} className={`${inputClass} font-mono tabular bg-paper`} />
+        <p id={`pay-amt-hint-${itemId}`} className="mt-1 text-xs text-muted">The full agreed price. Other amounts go in the Payments tab.</p>
       </div>
       <div>
         <label htmlFor={`pay-m-${itemId}`} className="block text-sm font-medium">Method</label>

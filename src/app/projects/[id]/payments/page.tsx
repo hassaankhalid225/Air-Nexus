@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/auth/session";
 import { getProjectData, getProjectForUser } from "@/lib/projects";
 import { confirmPayment, disputePayment, recordPayment, resolveDispute } from "@/app/projects/actions";
 import { formatDate, formatPKR } from "@/lib/format";
+import { contractRemaining, isSigned } from "@/lib/domain";
 import { ActionForm } from "@/components/ui/action-form";
 import { SubmitButton, inputClass, labelClass } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
   const { payments, ledger } = await getProjectData(id);
   const isOwner = project.ownerId === user.id;
   const isContractor = project.contractorId === user.id;
+  const stillOwed = Math.max(contractRemaining(ledger), 0);
 
   return (
     <div className="space-y-6">
@@ -66,10 +68,16 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           <section className="h-fit rounded-lg border border-line bg-card p-5">
             <h2 className="text-sm font-semibold">Record a payment</h2>
             <p className="mt-1 text-xs text-muted">It counts towards &ldquo;paid&rdquo; once the contractor confirms receipt.</p>
+            {!isSigned(project) ? (
+              <p className="mt-4 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">Both parties sign the baseline first — then payments can be recorded.</p>
+            ) : stillOwed === 0 ? (
+              <p className="mt-4 rounded-md bg-ok-soft px-3 py-2 text-sm text-ok">The full contract total is covered by payments already sent.</p>
+            ) : (
             <ActionForm action={recordPayment} hidden={{ projectId: project.id }} className="mt-4 space-y-3">
               <div>
                 <label htmlFor="pay-amount" className={labelClass}>Amount (Rs)</label>
-                <input id="pay-amount" name="amount" type="number" inputMode="numeric" min={1} step={1} required placeholder="500000" className={`${inputClass} font-mono tabular`} />
+                <input id="pay-amount" name="amount" type="number" inputMode="numeric" min={1} max={stillOwed} step={1} required placeholder="500000" aria-describedby="pay-amount-hint" className={`${inputClass} font-mono tabular`} />
+                <p id="pay-amount-hint" className="mt-1 text-xs text-muted">Up to {formatPKR(stillOwed)} still owed, counting payments already sent.</p>
               </div>
               <div>
                 <label htmlFor="pay-method" className={labelClass}>Method</label>
@@ -93,6 +101,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
               </div>
               <SubmitButton pendingText="Recording…" className="w-full">Record payment</SubmitButton>
             </ActionForm>
+            )}
           </section>
         )}
 

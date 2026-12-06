@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { auditEvents, changeOrders, milestones, payments, projects, users } from "@/db/schema";
 import type { SessionUser } from "@/lib/auth/session";
 import { computeLedger } from "@/lib/domain";
+import { isUuid } from "@/lib/validation";
 
 const ownerUser = alias(users, "owner_user");
 const contractorUser = alias(users, "contractor_user");
@@ -40,18 +41,23 @@ export async function listProjects(user: SessionUser) {
   );
 }
 
-/** Loads a project only if the user is its owner or contractor — otherwise a 404 (no data leak). */
+/** The project if the user is its owner or contractor, otherwise null (bad id, missing, or someone else's). */
 // Not cached: server actions read this before a write (e.g. signing), and the re-render must see the new row.
-export async function getProjectForUser(projectId: string, user: SessionUser) {
-  if (!/^[0-9a-f-]{36}$/i.test(projectId)) notFound();
+export async function findProjectForUser(projectId: string, user: SessionUser) {
+  if (!isUuid(projectId)) return null;
   const [row] = await db
     .select(projectSelect)
     .from(projects)
     .innerJoin(ownerUser, eq(ownerUser.id, projects.ownerId))
     .innerJoin(contractorUser, eq(contractorUser.id, projects.contractorId))
     .where(eq(projects.id, projectId));
-  if (!row || (row.project.ownerId !== user.id && row.project.contractorId !== user.id)) notFound();
+  if (!row || (row.project.ownerId !== user.id && row.project.contractorId !== user.id)) return null;
   return row;
+}
+
+/** For pages: same as findProjectForUser, but a 404 when not found (no data leak). */
+export async function getProjectForUser(projectId: string, user: SessionUser) {
+  return (await findProjectForUser(projectId, user)) ?? notFound();
 }
 
 export const getProjectData = cache(async (projectId: string) => {

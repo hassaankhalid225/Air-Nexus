@@ -1,3 +1,4 @@
+import type { Payment } from "@/db/schema";
 import { requireUser } from "@/lib/auth/session";
 import { getProjectData, getProjectForUser } from "@/lib/projects";
 import { CATEGORY_LABEL, CHANGE_STATUS_LABEL, MILESTONE_STATUS_LABEL } from "@/lib/domain";
@@ -10,6 +11,13 @@ const METHOD_LABEL = { bank: "Bank transfer", cash: "Cash", cheque: "Cheque" } a
 const th = "border-b border-ink/30 py-2 pr-3 text-left text-xs font-medium uppercase tracking-wide text-muted";
 const td = "border-b border-line py-2 pr-3 align-top";
 const num = "font-mono tabular text-right whitespace-nowrap";
+
+function receiptLabel(p: Payment) {
+  if (p.confirmedAt) return `Confirmed ${formatDate(p.confirmedAt)}`;
+  if (p.withdrawnAt) return `Withdrawn by owner ${formatDate(p.withdrawnAt)} — not counted`;
+  if (p.disputedAt) return `Disputed — contractor says not received${p.disputeNote ? ` ("${p.disputeNote}")` : ""} — not counted`;
+  return "Awaiting contractor confirmation — not counted";
+}
 
 export default async function SettlementPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -127,6 +135,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
                   <th className={th}>Date</th>
                   <th className={th}>Method</th>
                   <th className={th}>Reference</th>
+                  <th className={th}>For / note</th>
                   <th className={th}>Receipt</th>
                   <th className={`${th} text-right`}>Amount</th>
                 </tr>
@@ -137,8 +146,9 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
                     <td className={`${td} whitespace-nowrap`}>{formatDate(p.paidOn)}</td>
                     <td className={td}>{METHOD_LABEL[p.method]}</td>
                     <td className={`${td} font-mono`}>{p.reference ?? "—"}</td>
-                    <td className={td}>{p.confirmedAt ? `Confirmed ${formatDate(p.confirmedAt)}` : "Unconfirmed — not counted"}</td>
-                    <td className={`${td} ${num}`}>{formatPKR(p.amount)}</td>
+                    <td className={td}>{p.note ?? "—"}</td>
+                    <td className={td}>{receiptLabel(p)}</td>
+                    <td className={`${td} ${num} ${p.withdrawnAt ? "line-through" : ""}`}>{formatPKR(p.amount)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -27,12 +27,22 @@ export function waitingOn(user: SessionUser, p: AssistantProject) {
       const late = waited > REVIEW_SLA_HOURS ? ` — overdue, waiting ${waited}h (limit ${REVIEW_SLA_HOURS}h)` : "";
       items.push(`Verify proof for "${m.title}"${late}`);
     });
+    p.changeOrders.filter((c) => c.status === "approved" && c.workStatus === "submitted").forEach((c) =>
+      items.push(`Check the contractor's photos for CO-${c.number} "${c.title}" and verify or reject the work`),
+    );
     p.payments.filter((pay) => pay.disputedAt && !pay.confirmedAt && !pay.withdrawnAt).forEach((pay) =>
       items.push(`Resolve disputed payment ${formatPKR(pay.amount)} — contractor says not received: ${pay.disputeNote ?? "no reason"}`),
     );
   } else {
     p.changeOrders.filter((c) => c.status === "requested").forEach((c) =>
-      items.push(`Quote CO-${c.number} "${c.title}"`),
+      items.push(
+        c.category === "contractor_error"
+          ? `Accept (fix at Rs 0) or contest CO-${c.number} "${c.title}" — the owner flagged it as your error`
+          : `Quote CO-${c.number} "${c.title}"`,
+      ),
+    );
+    p.changeOrders.filter((c) => c.status === "approved" && c.workStatus === "revision").forEach((c) =>
+      items.push(`Fix and resend work on CO-${c.number} "${c.title}" — owner said: ${c.workRevisionNote ?? "no note"}`),
     );
     p.payments.filter((pay) => !pay.confirmedAt && !pay.disputedAt && !pay.withdrawnAt).forEach((pay) =>
       items.push(`Confirm you received ${formatPKR(pay.amount)} (${pay.method}, ${formatDate(pay.paidOn)})`),
