@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { and, eq, max } from "drizzle-orm";
+import { and, eq, isNull, max } from "drizzle-orm";
 import { db } from "@/db";
 import { auditEvents, changeOrders, milestones, payments, projects, users } from "@/db/schema";
 import { requireUser, type SessionUser } from "@/lib/auth/session";
@@ -329,6 +329,7 @@ export async function confirmPayment(_prev: FormState, formData: FormData): Prom
     .where(and(eq(payments.id, String(formData.get("paymentId") ?? "")), eq(payments.projectId, ctx.project.id)));
   if (!p) return fail("Payment not found.");
   if (p.confirmedAt) return done("Already confirmed.");
+  if (p.withdrawnAt) return fail("The owner withdrew this payment.");
   await db.update(payments).set({ confirmedAt: new Date() }).where(eq(payments.id, p.id));
   await audit(ctx.project.id, user, "Confirmed payment received", formatPKR(p.amount));
   refresh(ctx);
@@ -405,7 +406,7 @@ export async function payForItem(_prev: FormState, formData: FormData): Promise<
     const [m] = await db.select().from(milestones).where(and(eq(milestones.id, itemId), eq(milestones.projectId, ctx.project.id)));
     if (!m) return fail("Milestone not found.");
     if (m.status !== "verified") return fail("Verify the work before paying for it.");
-    const [paid] = await db.select({ id: payments.id }).from(payments).where(eq(payments.milestoneId, m.id));
+    const [paid] = await db.select({ id: payments.id }).from(payments).where(and(eq(payments.milestoneId, m.id), isNull(payments.withdrawnAt)));
     if (paid) return done("A payment for this milestone is already recorded.");
     label = m.title;
   } else {
@@ -413,7 +414,7 @@ export async function payForItem(_prev: FormState, formData: FormData): Promise<
     if (!c) return fail("Change order not found.");
     if (c.workStatus !== "verified") return fail("Verify the work before paying for it.");
     if ((c.amount ?? 0) <= 0) return fail("Nothing to pay for this change.");
-    const [paid] = await db.select({ id: payments.id }).from(payments).where(eq(payments.changeOrderId, c.id));
+    const [paid] = await db.select({ id: payments.id }).from(payments).where(and(eq(payments.changeOrderId, c.id), isNull(payments.withdrawnAt)));
     if (paid) return done("A payment for this change is already recorded.");
     label = `CO-${c.number} ${c.title}`;
   }
@@ -428,4 +429,54 @@ export async function payForItem(_prev: FormState, formData: FormData): Promise<
   await audit(ctx.project.id, user, "Sent payment", `${formatPKR(parsed.data.amount)} · ${parsed.data.method} · for ${label}`);
   refresh(ctx);
   return done("Payment sent. It counts once the contractor confirms receipt.");
+}
+
+// ---------- Payment disputes: "I never got this money" ----------
+
+async function loadPayment(formData: FormData) {
+  const base = await load(formData);
+  const [p] = await db
+    .select()
+    .from(payments)
+    .where(and(eq(payments.id, String(formData.get("paymentId") ?? "")), eq(payments.projectId, base.ctx.project.id)));
+  return { ...base, p };
+}
+
+export async function disputePayment(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user, ctx, isContractor, p } = await loadPayment(formData);
+  if (!p) return fail("Payment not found.");
+  if (!isContractor) return fail("Only the contractor can say a payment didn't arrive.");
+  if (p.confirmedAt) return fail("You already confirmed this payment.");
+  if (p.withdrawnAt) return done("The owner already withdrew this payment.");
+  if (p.disputedAt) return done("Already marked as not received.");
+  const note = String(formData.get("reason") ?? "").trim().slice(0, 300);
+  if (note.length < 5) return fail("Say what's wrong, e.g. \"No transfer in my account, reference doesn't match\".");
+  await db.update(payments).set({ disputedAt: new Date(), disputeNote: note }).where(eq(payments.id, p.id));
+  await audit(ctx.project.id, user, "Disputed payment — not received", `${formatPKR(p.amount)} · ${note}`);
+  refresh(ctx);
+  return done("Marked as not received. The owner has been asked to check it.");
+}
+
+export async function resolveDispute(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user, ctx, isOwner, p } = await loadPayment(formData);
+  if (!p) return fail("Payment not found.");
+  if (!isOwner) return fail("Only the owner resolves a payment dispute.");
+  if (!p.disputedAt || p.confirmedAt || p.withdrawnAt) return done("This payment is not in dispute.");
+
+  if (formData.get("decision") === "withdraw") {
+    await db.update(payments).set({ withdrawnAt: new Date() }).where(eq(payments.id, p.id));
+    await audit(ctx.project.id, user, "Withdrew disputed payment", `${formatPKR(p.amount)} · never counted as paid`);
+    refresh(ctx);
+    return done("Payment withdrawn. You can send a new one any time.");
+  }
+
+  const proof = String(formData.get("proof") ?? "").trim().slice(0, 80);
+  if (proof.length < 3) return fail("Add the proof — a new transfer reference or receipt number.");
+  await db
+    .update(payments)
+    .set({ disputedAt: null, reference: proof, note: [p.note, `Resent after dispute ("${p.disputeNote}")`].filter(Boolean).join(" · ") })
+    .where(eq(payments.id, p.id));
+  await audit(ctx.project.id, user, "Resent payment with proof", `${formatPKR(p.amount)} · ${proof}`);
+  refresh(ctx);
+  return done("Sent back to the contractor to confirm.");
 }

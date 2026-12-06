@@ -105,6 +105,11 @@ export const payments = pgTable(
     // Optional link to the verified work this payment is for (milestone or change order).
     milestoneId: uuid("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
     changeOrderId: uuid("change_order_id").references(() => changeOrders.id, { onDelete: "set null" }),
+    // Contractor says the money never arrived; it stays unpaid until resent+confirmed or withdrawn.
+    disputedAt: timestamp("disputed_at", { withTimezone: true }),
+    disputeNote: text("dispute_note"),
+    // Owner withdrew the payment. Kept (never deleted) so the history stays complete.
+    withdrawnAt: timestamp("withdrawn_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("payments_project_idx").on(t.projectId)],

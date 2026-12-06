@@ -29,6 +29,13 @@
       "when": 1796540359456,
       "tag": "0003_powerful_venom",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796540817071,
+      "tag": "0004_dark_scarlet_witch",
+      "breakpoints": true
     }
   ]
 }

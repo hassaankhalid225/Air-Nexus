@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, Wallet } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Wallet } from "lucide-react";
 import type { Payment } from "@/db/schema";
 import { payForItem } from "@/app/projects/actions";
 import { ActionForm } from "@/components/ui/action-form";
@@ -24,6 +24,14 @@ export function PayItem({
   payment?: Payment;
   isOwner: boolean;
 }) {
+  if (payment && payment.disputedAt && !payment.confirmedAt) {
+    return (
+      <p className="inline-flex flex-wrap items-center gap-1.5 rounded bg-bad-soft px-2 py-1 text-xs font-medium text-bad">
+        <AlertTriangle className="size-3.5" /> {formatPKR(payment.amount)} disputed by contractor — &ldquo;{payment.disputeNote}&rdquo;
+        {isOwner ? " · resolve it in the Payments tab" : ""}
+      </p>
+    );
+  }
   if (payment) {
     return payment.confirmedAt ? (
       <p className="inline-flex items-center gap-1.5 rounded bg-ok-soft px-2 py-1 text-xs font-medium text-ok">

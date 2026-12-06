@@ -1,7 +1,7 @@
-import { CheckCircle2, Clock } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock, Undo2 } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getProjectData, getProjectForUser } from "@/lib/projects";
-import { confirmPayment, recordPayment } from "@/app/projects/actions";
+import { confirmPayment, disputePayment, recordPayment, resolveDispute } from "@/app/projects/actions";
 import { formatDate, formatPKR } from "@/lib/format";
 import { ActionForm } from "@/components/ui/action-form";
 import { SubmitButton, inputClass, labelClass } from "@/components/ui/form";
@@ -48,6 +48,14 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
             <Clock className="size-4 shrink-0" />
             <span>
               <span className="font-mono tabular font-medium">{formatPKR(ledger.paidUnconfirmed)}</span> awaiting contractor confirmation — not counted yet.
+            </span>
+          </p>
+        )}
+        {ledger.paidDisputed > 0 && (
+          <p className="mt-2 flex items-center gap-2 rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">
+            <AlertTriangle className="size-4 shrink-0" />
+            <span>
+              <span className="font-mono tabular font-medium">{formatPKR(ledger.paidDisputed)}</span> disputed — the contractor says it never arrived. Not counted as paid.
             </span>
           </p>
         )}
@@ -101,27 +109,68 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
             </div>
           ) : (
             <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-card">
-              {payments.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
+              {payments.map((p) => {
+                const withdrawn = !!p.withdrawnAt;
+                const disputed = !!p.disputedAt && !p.confirmedAt && !withdrawn;
+                const open = !p.confirmedAt && !withdrawn;
+                return (
+                <li key={p.id} className={`flex flex-wrap items-start justify-between gap-3 p-4 ${withdrawn ? "opacity-60" : ""}`}>
                   <div className="min-w-0">
-                    <p className="font-mono tabular text-base font-semibold">{formatPKR(p.amount)}</p>
+                    <p className={`font-mono tabular text-base font-semibold ${withdrawn ? "line-through" : ""}`}>{formatPKR(p.amount)}</p>
                     <p className="mt-0.5 text-sm text-muted">
                       {formatDate(p.paidOn)} · {METHOD_LABEL[p.method]}
                       {p.reference && <> · <span className="font-mono">{p.reference}</span></>}
                     </p>
                     {p.note && <p className="mt-1 text-sm">{p.note}</p>}
+                    {disputed && (
+                      <p className="mt-2 rounded-md bg-bad-soft px-3 py-2 text-sm text-bad">
+                        <span className="font-medium">Contractor: not received</span> — &ldquo;{p.disputeNote}&rdquo;
+                        <span className="block text-xs opacity-80">Raised {formatDate(p.disputedAt!)}</span>
+                      </p>
+                    )}
+                    {withdrawn && p.disputeNote && (
+                      <p className="mt-1 text-xs text-muted">Withdrawn after dispute: &ldquo;{p.disputeNote}&rdquo;</p>
+                    )}
+                    {isOwner && disputed && (
+                      <div className="mt-3 flex flex-wrap items-end gap-2">
+                        <ActionForm action={resolveDispute} hidden={{ projectId: project.id, paymentId: p.id, decision: "resend" }} className="flex flex-wrap items-end gap-2">
+                          <div>
+                            <label htmlFor={`proof-${p.id}`} className="block text-xs font-medium">Proof (new reference / receipt no.)</label>
+                            <input id={`proof-${p.id}`} name="proof" required minLength={3} maxLength={80} placeholder="IBFT 99120" className={`${inputClass} h-9 w-48`} />
+                          </div>
+                          <SubmitButton pendingText="Sending…">Resend for confirmation</SubmitButton>
+                        </ActionForm>
+                        <ActionForm
+                          action={resolveDispute}
+                          hidden={{ projectId: project.id, paymentId: p.id, decision: "withdraw" }}
+                          confirm={`Withdraw this ${formatPKR(p.amount)} payment? It will never count as paid. You can send a new one later.`}
+                        >
+                          <SubmitButton variant="danger" pendingText="Withdrawing…">
+                            <Undo2 className="size-4" /> Withdraw
+                          </SubmitButton>
+                        </ActionForm>
+                      </div>
+                    )}
                   </div>
                   <div className="flex flex-col items-end gap-2">
                     {p.confirmedAt ? (
                       <Badge tone="ok">
                         <CheckCircle2 className="size-3.5" /> Confirmed {formatDate(p.confirmedAt)}
                       </Badge>
+                    ) : withdrawn ? (
+                      <Badge tone="neutral">
+                        <Undo2 className="size-3.5" /> Withdrawn {formatDate(p.withdrawnAt!)}
+                      </Badge>
+                    ) : disputed ? (
+                      <Badge tone="bad">
+                        <AlertTriangle className="size-3.5" /> Disputed by contractor
+                      </Badge>
                     ) : (
                       <Badge tone="warn">
                         <Clock className="size-3.5" /> Awaiting confirmation
                       </Badge>
                     )}
-                    {isContractor && !p.confirmedAt && (
+                    {isContractor && open && (
                       <ActionForm
                         action={confirmPayment}
                         hidden={{ projectId: project.id, paymentId: p.id }}
@@ -130,9 +179,20 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
                         <SubmitButton variant="ok" pendingText="Confirming…">Confirm received</SubmitButton>
                       </ActionForm>
                     )}
+                    {isContractor && open && !disputed && (
+                      <details className="w-64 text-right">
+                        <summary className="cursor-pointer text-sm text-bad hover:underline">Not received?</summary>
+                        <ActionForm action={disputePayment} hidden={{ projectId: project.id, paymentId: p.id }} className="mt-2 space-y-2 text-left">
+                          <label htmlFor={`why-${p.id}`} className="block text-xs font-medium">What&apos;s wrong?</label>
+                          <textarea id={`why-${p.id}`} name="reason" required minLength={5} maxLength={300} rows={2} placeholder="No transfer in my account; reference doesn't match." className={inputClass} />
+                          <SubmitButton variant="danger" pendingText="Sending…" className="w-full">Mark as not received</SubmitButton>
+                        </ActionForm>
+                      </details>
+                    )}
                   </div>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           )}
         </section>

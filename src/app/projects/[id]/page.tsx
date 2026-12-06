@@ -144,7 +144,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ id
                 )}
                 {m.status === "verified" && (
                   <div className="mt-3 sm:pl-10">
-                    <PayItem projectId={project.id} kind="milestone" itemId={m.id} amount={m.amount} payment={data.payments.find((p) => p.milestoneId === m.id)} isOwner={isOwner} />
+                    <PayItem projectId={project.id} kind="milestone" itemId={m.id} amount={m.amount} payment={data.payments.find((p) => p.milestoneId === m.id && !p.withdrawnAt)} isOwner={isOwner} />
                   </div>
                 )}
               </li>

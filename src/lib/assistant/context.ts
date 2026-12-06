@@ -27,11 +27,14 @@ export function waitingOn(user: SessionUser, p: AssistantProject) {
       const late = waited > REVIEW_SLA_HOURS ? ` — overdue, waiting ${waited}h (limit ${REVIEW_SLA_HOURS}h)` : "";
       items.push(`Verify proof for "${m.title}"${late}`);
     });
+    p.payments.filter((pay) => pay.disputedAt && !pay.confirmedAt && !pay.withdrawnAt).forEach((pay) =>
+      items.push(`Resolve disputed payment ${formatPKR(pay.amount)} — contractor says not received: ${pay.disputeNote ?? "no reason"}`),
+    );
   } else {
     p.changeOrders.filter((c) => c.status === "requested").forEach((c) =>
       items.push(`Quote CO-${c.number} "${c.title}"`),
     );
-    p.payments.filter((pay) => !pay.confirmedAt).forEach((pay) =>
+    p.payments.filter((pay) => !pay.confirmedAt && !pay.disputedAt && !pay.withdrawnAt).forEach((pay) =>
       items.push(`Confirm you received ${formatPKR(pay.amount)} (${pay.method}, ${formatDate(pay.paidOn)})`),
     );
     p.milestones.filter((m) => m.status === "revision").forEach((m) =>
@@ -65,7 +68,7 @@ export function describeProjects(user: SessionUser, projects: AssistantProject[]
           : ["- none"]),
         "Payments:",
         ...(p.payments.length
-          ? p.payments.map((pay) => `- ${formatPKR(pay.amount)} by ${pay.method} on ${formatDate(pay.paidOn)}, ${pay.confirmedAt ? "confirmed by contractor" : "awaiting contractor confirmation"}`)
+          ? p.payments.map((pay) => `- ${formatPKR(pay.amount)} by ${pay.method} on ${formatDate(pay.paidOn)}, ${pay.confirmedAt ? "confirmed by contractor" : pay.withdrawnAt ? "withdrawn by owner (not counted)" : pay.disputedAt ? `DISPUTED by contractor (not received: ${pay.disputeNote})` : "awaiting contractor confirmation"}`)
           : ["- none"]),
         `Waiting on this user: ${waitingOn(user, p).join("; ") || "nothing"}.`,
       ];

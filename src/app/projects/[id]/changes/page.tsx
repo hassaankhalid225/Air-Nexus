@@ -128,7 +128,7 @@ export default async function ChangesPage({
                       </div>
                     </ActionForm>
                   )}
-                  <ChangeWork c={c} isOwner={isOwner} projectId={project.id} payment={data.payments.find((p) => p.changeOrderId === c.id)} />
+                  <ChangeWork c={c} isOwner={isOwner} projectId={project.id} payment={data.payments.find((p) => p.changeOrderId === c.id && !p.withdrawnAt)} />
                 </li>
               );
             })}

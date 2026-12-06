@@ -39,6 +39,7 @@ export type Ledger = {
   verifiedWork: number;
   paidConfirmed: number;
   paidUnconfirmed: number;
+  paidDisputed: number;
   netPayable: number;
   pendingChanges: number;
 };
@@ -53,7 +54,10 @@ export function computeLedger(ms: Milestone[], cos: ChangeOrder[], pays: Payment
   const verifiedWork =
     ms.filter((m) => m.status === "verified").reduce((s, m) => s + m.amount, 0) + additions - deductions;
   const paidConfirmed = pays.filter((p) => p.confirmedAt).reduce((s, p) => s + p.amount, 0);
-  const paidUnconfirmed = pays.filter((p) => !p.confirmedAt).reduce((s, p) => s + p.amount, 0);
+  // Only confirmed money is "paid". Pending excludes disputed and withdrawn payments.
+  const live = pays.filter((p) => !p.withdrawnAt && !p.confirmedAt);
+  const paidUnconfirmed = live.filter((p) => !p.disputedAt).reduce((s, p) => s + p.amount, 0);
+  const paidDisputed = live.filter((p) => p.disputedAt).reduce((s, p) => s + p.amount, 0);
   const pendingChanges = cos.filter((c) => c.status === "requested" || c.status === "quoted").length;
   return {
     baseline,
@@ -63,6 +67,7 @@ export function computeLedger(ms: Milestone[], cos: ChangeOrder[], pays: Payment
     verifiedWork,
     paidConfirmed,
     paidUnconfirmed,
+    paidDisputed,
     netPayable: contractTotal - paidConfirmed,
     pendingChanges,
   };
