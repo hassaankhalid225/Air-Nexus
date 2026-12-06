@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Air-Nexus: a site ledger. Paper, ink, blueprint lines, one brick accent for money that moves. */
 :root {
   --paper: #f5f2ea;

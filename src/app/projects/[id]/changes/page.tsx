@@ -114,7 +114,9 @@ export default async function ChangesPage({
                   {isOwner && c.status === "quoted" && (
                     <ActionForm action={decideChange} hidden={{ ...hidden, changeId: c.id }} className="mt-3 grid gap-2 rounded-md border border-dashed border-line p-3">
                       <p className="text-sm">
-                        Approving adds <span className="font-mono font-semibold">{c.category === "contractor_error" ? "Rs 0" : formatSignedPKR(c.amount ?? 0)}</span> to your bill
+                        {(c.amount ?? 0) < 0 ? "Approving takes " : "Approving adds "}
+                        <span className="font-mono font-semibold">{c.category === "contractor_error" ? "Rs 0" : formatPKR(Math.abs(c.amount ?? 0))}</span>
+                        {(c.amount ?? 0) < 0 ? " off your bill" : " to your bill"
                         {c.extraDays ? ` and ${c.extraDays} days to the schedule` : ""}.
                       </p>
                       <label htmlFor={`note-${c.id}`} className="sr-only">Note</label>
