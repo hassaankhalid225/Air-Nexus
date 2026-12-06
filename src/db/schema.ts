@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, integer, timestamp, pgEnum, index, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, integer, timestamp, pgEnum, index, jsonb, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 export const roleEnum = pgEnum("role", ["owner", "contractor"]);
 export const milestoneStatusEnum = pgEnum("milestone_status", [
@@ -14,6 +14,8 @@ export const changeCategoryEnum = pgEnum("change_category", [
   "site_condition",
 ]);
 export const changeStatusEnum = pgEnum("change_status", ["requested", "quoted", "approved", "rejected"]);
+// Progress of the actual building work on an approved change order.
+export const changeWorkStatusEnum = pgEnum("change_work_status", ["not_started", "submitted", "revision", "verified"]);
 export const paymentMethodEnum = pgEnum("payment_method", ["bank", "cash", "cheque"]);
 
 export const users = pgTable("users", {
@@ -77,6 +79,13 @@ export const changeOrders = pgTable(
     quotedAt: timestamp("quoted_at", { withTimezone: true }),
     decidedAt: timestamp("decided_at", { withTimezone: true }),
     decisionNote: text("decision_note"),
+    // After approval: the contractor proves the change was built, the owner verifies it.
+    workStatus: changeWorkStatusEnum("work_status").notNull().default("not_started"),
+    workPhotos: jsonb("work_photos").$type<string[]>(),
+    workNote: text("work_note"),
+    workRevisionNote: text("work_revision_note"),
+    workSubmittedAt: timestamp("work_submitted_at", { withTimezone: true }),
+    workVerifiedAt: timestamp("work_verified_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("change_orders_project_idx").on(t.projectId)],
@@ -93,6 +102,9 @@ export const payments = pgTable(
     note: text("note"),
     paidOn: timestamp("paid_on", { withTimezone: true }).notNull().defaultNow(),
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    // Optional link to the verified work this payment is for (milestone or change order).
+    milestoneId: uuid("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
+    changeOrderId: uuid("change_order_id").references(() => changeOrders.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("payments_project_idx").on(t.projectId)],

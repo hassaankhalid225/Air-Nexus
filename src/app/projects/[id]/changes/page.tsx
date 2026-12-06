@@ -8,6 +8,7 @@ import { ActionForm } from "@/components/ui/action-form";
 import { SubmitButton, inputClass } from "@/components/ui/form";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { RaiseChangeForm } from "./raise-change-form";
+import { ChangeWork } from "@/components/project/change-work";
 
 const STATUS_TONE: Record<keyof typeof CHANGE_STATUS_LABEL, Tone> = { requested: "warn", quoted: "brick", approved: "ok", rejected: "neutral" };
 const CATEGORY_TONE: Record<keyof typeof CATEGORY_LABEL, Tone> = { owner_change: "blue", contractor_error: "bad", site_condition: "warn" };
@@ -127,6 +128,7 @@ export default async function ChangesPage({
                       </div>
                     </ActionForm>
                   )}
+                  <ChangeWork c={c} isOwner={isOwner} projectId={project.id} payment={data.payments.find((p) => p.changeOrderId === c.id)} />
                 </li>
               );
             })}

@@ -334,3 +334,98 @@ export async function confirmPayment(_prev: FormState, formData: FormData): Prom
   refresh(ctx);
   return done("Receipt confirmed.");
 }
+
+// ---------- Change-order work: proof → owner check ----------
+
+const MAX_WORK_PHOTOS = 3;
+
+export async function submitChangeWork(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user, ctx, isContractor, c } = await loadChange(formData);
+  if (!c) return fail("Change order not found.");
+  if (!isContractor) return fail("Only the contractor submits proof of the change.");
+  if (c.status !== "approved") return fail("Work can only be proved after the owner approves the change.");
+  if (c.workStatus !== "not_started" && c.workStatus !== "revision") return done("Proof was already sent.");
+  const files = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length === 0) return fail("Add at least one photo of the finished change.");
+  if (files.length > MAX_WORK_PHOTOS) return fail(`Up to ${MAX_WORK_PHOTOS} photos per change.`);
+  const photos: string[] = [];
+  for (const f of files) {
+    const p = await readPhoto(f);
+    if (p === "too-big") return fail("One photo is larger than 2 MB.");
+    if (p === "bad-type") return fail("Use JPG, PNG or WebP photos.");
+    if (p) photos.push(p);
+  }
+  const note = String(formData.get("note") ?? "").trim().slice(0, 300);
+  if (note.length < 5) return fail("Add a short note on what was done.");
+  await db
+    .update(changeOrders)
+    .set({ workStatus: "submitted", workPhotos: photos, workNote: note, workSubmittedAt: new Date(), workRevisionNote: null })
+    .where(eq(changeOrders.id, c.id));
+  await audit(ctx.project.id, user, `Submitted work for CO-${c.number}`, `${photos.length} photo(s) · ${note}`);
+  refresh(ctx);
+  return done("Sent to the owner to check.");
+}
+
+export async function reviewChangeWork(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user, ctx, isOwner, c } = await loadChange(formData);
+  if (!c) return fail("Change order not found.");
+  if (!isOwner) return fail("Only the owner checks the work.");
+  if (c.workStatus !== "submitted") return done("This work was already reviewed.");
+  if (formData.get("decision") === "verify") {
+    await db.update(changeOrders).set({ workStatus: "verified", workVerifiedAt: new Date() }).where(eq(changeOrders.id, c.id));
+    await audit(ctx.project.id, user, `Verified work on CO-${c.number}`, c.amount ? `${formatSignedPKR(c.amount)} now due` : "No cost");
+    refresh(ctx);
+    return done("Verified — the work matches what was agreed.");
+  }
+  const note = String(formData.get("note") ?? "").trim().slice(0, 300);
+  if (note.length < 5) return fail("Tell the contractor what to fix (a reason is required).");
+  await db.update(changeOrders).set({ workStatus: "revision", workRevisionNote: note }).where(eq(changeOrders.id, c.id));
+  await audit(ctx.project.id, user, `Rejected work on CO-${c.number}`, note);
+  refresh(ctx);
+  return done("Sent back to the contractor with your reason.");
+}
+
+// ---------- Pay for verified work ----------
+
+/** Owner pays for one verified milestone or change order; the contractor still confirms receipt. */
+export async function payForItem(_prev: FormState, formData: FormData): Promise<FormState> {
+  const { user, ctx, isOwner } = await load(formData);
+  if (!isOwner) return fail("Only the owner sends payments.");
+  const kind = formData.get("kind") === "change" ? "change" : "milestone";
+  const itemId = String(formData.get("itemId") ?? "");
+  const parsed = paymentSchema.safeParse({
+    amount: formData.get("amount"),
+    method: formData.get("method"),
+    reference: formData.get("reference") || undefined,
+  });
+  if (!parsed.success) return fail(firstError(parsed.error));
+
+  let label: string;
+  if (kind === "milestone") {
+    const [m] = await db.select().from(milestones).where(and(eq(milestones.id, itemId), eq(milestones.projectId, ctx.project.id)));
+    if (!m) return fail("Milestone not found.");
+    if (m.status !== "verified") return fail("Verify the work before paying for it.");
+    const [paid] = await db.select({ id: payments.id }).from(payments).where(eq(payments.milestoneId, m.id));
+    if (paid) return done("A payment for this milestone is already recorded.");
+    label = m.title;
+  } else {
+    const [c] = await db.select().from(changeOrders).where(and(eq(changeOrders.id, itemId), eq(changeOrders.projectId, ctx.project.id)));
+    if (!c) return fail("Change order not found.");
+    if (c.workStatus !== "verified") return fail("Verify the work before paying for it.");
+    if ((c.amount ?? 0) <= 0) return fail("Nothing to pay for this change.");
+    const [paid] = await db.select({ id: payments.id }).from(payments).where(eq(payments.changeOrderId, c.id));
+    if (paid) return done("A payment for this change is already recorded.");
+    label = `CO-${c.number} ${c.title}`;
+  }
+
+  await db.insert(payments).values({
+    projectId: ctx.project.id,
+    ...parsed.data,
+    note: `For: ${label}`,
+    milestoneId: kind === "milestone" ? itemId : null,
+    changeOrderId: kind === "change" ? itemId : null,
+  });
+  await audit(ctx.project.id, user, "Sent payment", `${formatPKR(parsed.data.amount)} · ${parsed.data.method} · for ${label}`);
+  refresh(ctx);
+  return done("Payment sent. It counts once the contractor confirms receipt.");
+}

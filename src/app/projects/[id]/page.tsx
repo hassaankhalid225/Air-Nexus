@@ -9,6 +9,7 @@ import { SubmitButton, inputClass } from "@/components/ui/form";
 import { Badge, type Tone } from "@/components/ui/badge";
 import { PhotoInput } from "@/components/ui/photo-input";
 import { LedgerStrip } from "@/components/project/ledger-strip";
+import { PayItem } from "@/components/project/pay-item";
 
 const STATUS_TONE: Record<keyof typeof MILESTONE_STATUS_LABEL, Tone> = {
   pending: "neutral",
@@ -140,6 +141,11 @@ export default async function ProjectOverview({ params }: { params: Promise<{ id
                       <SubmitButton variant="danger" name="decision" value="revision" pendingText="Saving…">Request revision</SubmitButton>
                     </div>
                   </ActionForm>
+                )}
+                {m.status === "verified" && (
+                  <div className="mt-3 sm:pl-10">
+                    <PayItem projectId={project.id} kind="milestone" itemId={m.id} amount={m.amount} payment={data.payments.find((p) => p.milestoneId === m.id)} isOwner={isOwner} />
+                  </div>
                 )}
               </li>
             );

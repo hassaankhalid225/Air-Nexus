@@ -63,24 +63,24 @@ async function main() {
     })
     .returning();
 
-  await db.insert(s.milestones).values([
+  const houseMs = await db.insert(s.milestones).values([
     { projectId: house.id, position: 1, title: "Foundation & DPC", amount: 950_000, status: "verified", proofPhoto: samplePhoto("FOUNDATION · footing + DPC", "#cdbfa6"), proofNote: "Footings poured, DPC laid, curing done 7 days.", submittedAt: ago(40), verifiedAt: ago(39) },
     { projectId: house.id, position: 2, title: "Grey structure (walls + roof slab)", amount: 1_600_000, status: "verified", proofPhoto: samplePhoto("GREY STRUCTURE · roof slab", "#b9b3a8"), proofNote: "Roof slab poured, shuttering removed after 21 days.", submittedAt: ago(9), verifiedAt: ago(8) },
     { projectId: house.id, position: 3, title: "Plaster, electrical & plumbing", amount: 750_000, status: "submitted", proofPhoto: samplePhoto("PLASTER · ground floor", "#d9d2c4"), proofNote: "Ground floor plaster complete, conduits and water lines in walls.", submittedAt: ago(2, 6) },
     { projectId: house.id, position: 4, title: "Finishing (tiles, paint, woodwork)", amount: 900_000, status: "pending" },
-  ]);
+  ]).returning();
 
   await db.insert(s.changeOrders).values([
-    { projectId: house.id, number: 1, title: "Move kitchen wall 2 ft towards lounge", description: "Owner wants a bigger kitchen. Wall was already at plinth level — includes demolition of 1 course.", category: "owner_change", status: "approved", amount: 48_000, extraDays: 3, requestedById: owner.id, quotedAt: ago(35), decidedAt: ago(34), createdAt: ago(36) },
-    { projectId: house.id, number: 2, title: "Rock layer at north-east footing", description: "Hard rock found 4 ft down at NE corner. Needs breaker hire for 2 days.", category: "site_condition", status: "approved", amount: 35_000, extraDays: 2, requestedById: contractor.id, quotedAt: ago(45), decidedAt: ago(44), createdAt: ago(45) },
+    { projectId: house.id, number: 1, title: "Move kitchen wall 2 ft towards lounge", description: "Owner wants a bigger kitchen. Wall was already at plinth level — includes demolition of 1 course.", category: "owner_change", status: "approved", amount: 48_000, extraDays: 3, requestedById: owner.id, quotedAt: ago(35), decidedAt: ago(34), createdAt: ago(36), workStatus: "verified", workPhotos: [samplePhoto("CO-1 · kitchen wall moved 2 ft", "#d6c9b0"), samplePhoto("CO-1 · new wall plastered", "#cfc3ad")], workNote: "Wall rebuilt 2 ft towards lounge, plastered and cured.", workSubmittedAt: ago(20), workVerifiedAt: ago(19) },
+    { projectId: house.id, number: 2, title: "Rock layer at north-east footing", description: "Hard rock found 4 ft down at NE corner. Needs breaker hire for 2 days.", category: "site_condition", status: "approved", amount: 35_000, extraDays: 2, requestedById: contractor.id, quotedAt: ago(45), decidedAt: ago(44), createdAt: ago(45), workStatus: "submitted", workPhotos: [samplePhoto("CO-2 · rock broken at NE footing", "#bdb6a9"), samplePhoto("CO-2 · footing poured", "#c8c1b3")], workNote: "Rock broken with hired breaker, footing poured to drawing depth.", workSubmittedAt: ago(0, 20) },
     { projectId: house.id, number: 3, title: "Stair landing window 6 inches off drawing", description: "Window opening built lower than drawing v2. Thekedar to rebuild lintel and opening.", category: "contractor_error", status: "approved", amount: 0, extraDays: 0, requestedById: owner.id, quotedAt: ago(7), decidedAt: ago(7), decisionNote: "Fix before plaster.", createdAt: ago(7) },
     { projectId: house.id, number: 4, title: "Drop tiles in servant quarter bathroom", description: "Owner will use cement floor there instead of tiles.", category: "owner_change", status: "quoted", amount: -22_000, extraDays: 0, requestedById: owner.id, quotedAt: ago(1), createdAt: ago(1, 5) },
     { projectId: house.id, number: 5, title: "Add steel grill on front balcony", description: "Simple square-bar grill, 12 ft long, painted black.", category: "owner_change", status: "requested", requestedById: owner.id, createdAt: ago(0, 3) },
   ]);
 
   await db.insert(s.payments).values([
-    { projectId: house.id, amount: 1_000_000, method: "bank", reference: "IBFT 88213 · Meezan", paidOn: ago(60), confirmedAt: ago(60) },
-    { projectId: house.id, amount: 1_500_000, method: "bank", reference: "IBFT 90442 · Meezan", paidOn: ago(30), confirmedAt: ago(29) },
+    { projectId: house.id, amount: 1_000_000, method: "bank", reference: "IBFT 88213 · Meezan", note: "For: Foundation & DPC", paidOn: ago(60), confirmedAt: ago(60), milestoneId: houseMs[0].id },
+    { projectId: house.id, amount: 1_500_000, method: "bank", reference: "IBFT 90442 · Meezan", note: "For: Grey structure", paidOn: ago(30), confirmedAt: ago(29), milestoneId: houseMs[1].id },
     { projectId: house.id, amount: 500_000, method: "cash", reference: "Voucher #12", note: "Paid on site for slab steel", paidOn: ago(1), confirmedAt: null },
   ]);
 
