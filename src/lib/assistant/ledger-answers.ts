@@ -26,7 +26,7 @@ type Intent =
 // strong words score 1, weak words 0.5, phrases 1.5. On a tie the earlier intent wins.
 const INTENTS: { key: Intent; strong: string[]; weak?: string[]; phrases?: string[] }[] = [
   { key: "greeting", strong: ["salam", "salaam", "aoa", "hello", "hi", "hey", "assalam"] },
-  { key: "projects", strong: ["projects", "running", "active", "chal", "chalu", "chalta", "konsa", "kaunsa", "list", "saray", "sare"], weak: ["which", "kaun", "all", "project"] },
+  { key: "projects", strong: ["running", "active", "chal", "chalu", "chalta", "konsa", "kaunsa", "list", "dikhao"], weak: ["which", "kaun", "all", "project", "projects", "saray", "sare", "sab"] },
   { key: "remaining", strong: ["rhta", "rehta", "rahta", "rehti", "rhti", "baqi", "baki", "left", "complete", "completed", "khatam", "mukammal", "finish", "finished", "done"], weak: ["kam", "kaam", "work", "remaining"] },
   { key: "waiting", strong: ["todo", "turn", "karna", "krna", "action", "waiting"], phrases: ["mera kaam", "mera kam", "my turn", "to do", "what should i", "kya karna", "kya krna", "pending on me"] },
   { key: "payable", strong: ["payable", "owe", "balance", "due", "baqaya", "bakaya", "dena", "dene", "net", "bill"], weak: ["kitna", "kitne", "kitny", "kitni", "remaining", "paise", "pesy", "pese", "rupay"] },
@@ -63,15 +63,16 @@ function detectIntent(question: string): Intent | null {
 const STOP_WORDS = new Set(["the", "to", "ka", "ki", "ke", "ko", "jo", "wo", "hain", "hai", "h", "ma", "mein", "me", "is", "a", "of", "and", "my", "mery", "mere", "mera", "kya", "gye", "gaye", "ho", "add", "change", "order", "project", "house", "no"]);
 const meaningful = (text: string) => tokenize(text).filter((w) => w.length > 1 && !STOP_WORDS.has(w));
 
-/** A project named in the question ("house 12 ka bill"), else the one on screen. */
-function pickProject(projects: AssistantProject[], question: string) {
+/** A project named in the question, e.g. "house 12 ka bill". */
+function findNamedProject(projects: AssistantProject[], question: string) {
   const words = new Set(tokenize(question));
-  const named = projects.find((p) => {
+  return projects.find((p) => {
     const title = tokenize(p.project.title);
     return title.length > 0 && title.every((w) => words.has(w));
   });
-  return named ?? projects[0];
 }
+
+const ALL_WORDS = new Set(["all", "sare", "saray", "sary", "sab", "sabhi", "tamam", "every", "projects", "har"]);
 
 /** Finds a change order the question is about, by "CO-3" or by words from its title. */
 function findChangeOrders(p: AssistantProject, question: string) {
@@ -156,42 +157,76 @@ function remainingWork(p: AssistantProject) {
   );
 }
 
-export function answerFromLedger(user: SessionUser, projects: AssistantProject[], question: string) {
+export function answerFromLedger(
+  user: SessionUser,
+  projects: AssistantProject[],
+  question: string,
+  focusProjectId?: string,
+) {
   if (projects.length === 0) {
     return user.role === "owner"
       ? block("No projects yet", ["Start one from **New project** and I will track its ledger."])
       : block("No projects yet", ["Once an owner adds you to a project, I can show its milestones and payments."]);
   }
 
-  const p = pickProject(projects, question);
-  const l = p.ledger;
-  const name = p.project.title;
   const intent = detectIntent(question);
 
-  // A specific change order beats a generic topic ("CO-4 bill mein hai?").
-  const changes = intent === "projects" || intent === "greeting" ? [] : findChangeOrders(p, question);
-  if (changes.length) {
-    return block(`${name} — change order`, changes.map(describeChange), `Contract total now ${formatPKR(l.contractTotal)} (approved changes +${formatPKR(l.additions)}).`);
+  if (intent === "greeting") {
+    return block(
+      `Salaam ${user.name.split(" ")[0]}`,
+      [`${projects.length} project${projects.length === 1 ? "" : "s"} on your account`, "Ask about the bill, remaining work, change orders or payments"],
+      'e.g. "Kitna baqaya hai?" or "Kaam kitna rehta hai?"',
+    );
+  }
+  if (intent === "projects") {
+    return block(
+      `Your projects (${projects.length})`,
+      projects.map((x) => {
+        const done = x.milestones.filter((m) => m.status === "verified").length;
+        return `**${x.project.title}**, ${x.project.location}: ${projectStage(x)}, ${done}/${x.milestones.length} milestones verified, net payable ${formatPKR(x.ledger.netPayable)}`;
+      }),
+      projects.length > 1 ? "Open a project to ask about it in detail." : undefined,
+    );
   }
 
+  // Scope: a project named in the question, else the open project, else every project.
+  const named = findNamedProject(projects, question);
+  const focused = focusProjectId ? projects.find((x) => x.project.id === focusProjectId) : undefined;
+  const wantsAll = tokenize(question).some((w) => ALL_WORDS.has(w));
+  const scope = named ? [named] : focused && !wantsAll ? [focused] : projects;
+
+  // A specific change order beats a generic topic ("CO-4 bill mein hai?").
+  const changeHits = scope.flatMap((x) => findChangeOrders(x, question).map((c) => ({ x, c })));
+  if (changeHits.length) {
+    return scope
+      .filter((x) => changeHits.some((h) => h.x === x))
+      .map((x) =>
+        block(
+          `${x.project.title} — change order`,
+          changeHits.filter((h) => h.x === x).map((h) => describeChange(h.c)),
+          `Contract total now ${formatPKR(x.ledger.contractTotal)} (approved changes +${formatPKR(x.ledger.additions)}).`,
+        ),
+      )
+      .join("\n\n");
+  }
+  if (!intent) return OFF_TOPIC;
+
+  const answers = scope.map((x) => answerForProject(user, x, intent)).join("\n\n");
+  if (scope.length > 1 && (intent === "payable" || intent === "total" || intent === "summary")) {
+    const sum = (pick: (x: AssistantProject) => number) => formatPKR(scope.reduce((t, x) => t + pick(x), 0));
+    return `${answers}\n\n${block(`All ${scope.length} projects`, [
+      `Contract total: ${sum((x) => x.ledger.contractTotal)}`,
+      `Paid and confirmed: ${sum((x) => x.ledger.paidConfirmed)}`,
+      `**Net payable: ${sum((x) => x.ledger.netPayable)}**`,
+    ])}`;
+  }
+  return answers;
+}
+
+function answerForProject(user: SessionUser, p: AssistantProject, intent: Intent) {
+  const l = p.ledger;
+  const name = p.project.title;
   switch (intent) {
-    case "greeting":
-      return block(
-        `Salaam ${user.name.split(" ")[0]}`,
-        [`${projects.length} project${projects.length === 1 ? "" : "s"} on your account`, "Ask about the bill, remaining work, change orders or payments"],
-        'e.g. "Kitna baqaya hai?" or "Kaam kitna rehta hai?"',
-      );
-
-    case "projects":
-      return block(
-        `Your projects (${projects.length})`,
-        projects.map((x) => {
-          const done = x.milestones.filter((m) => m.status === "verified").length;
-          return `**${x.project.title}**, ${x.project.location}: ${projectStage(x)}, ${done}/${x.milestones.length} milestones verified, net payable ${formatPKR(x.ledger.netPayable)}`;
-        }),
-        projects.length > 1 ? "Open a project to ask about it in detail." : undefined,
-      );
-
     case "remaining":
       return remainingWork(p);
 

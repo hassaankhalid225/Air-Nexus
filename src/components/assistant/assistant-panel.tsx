@@ -2,12 +2,27 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { Loader2, MessageSquareText, SendHorizontal, X } from "lucide-react";
+import { Loader2, MessageSquareText, SendHorizontal, Trash2, X } from "lucide-react";
 
 type Message = { role: "user" | "assistant"; content: string; source?: "grok" | "ledger" };
 
 const MAX_LENGTH = 1000;
 const HISTORY_SENT = 10;
+const HISTORY_KEPT = 60;
+const storageKey = (userId: string) => `bb-assistant:${userId}`;
+
+/** Chat history lives in this browser, per signed-in user, so it survives reloads and navigation. */
+function loadHistory(userId: string): Message[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(storageKey(userId)) ?? "[]");
+    return Array.isArray(saved)
+      ? saved.filter((m): m is Message => (m?.role === "user" || m?.role === "assistant") && typeof m?.content === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 const SUGGESTIONS = {
   owner: ["How much do I still owe?", "What is waiting on me?", "Show the change orders", "Kaam kahan tak pohncha?"],
@@ -38,16 +53,25 @@ function Formatted({ text }: { text: string }) {
   );
 }
 
-export function AssistantPanel({ userName, role }: { userName: string; role: "owner" | "contractor" }) {
+export function AssistantPanel({ userId, userName, role }: { userId: string; userName: string; role: "owner" | "contractor" }) {
   const pathname = usePathname();
   const projectId = pathname.match(/^\/projects\/([0-9a-f-]{36})/i)?.[1];
   const [open, setOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([]);
+  // The panel starts closed, so restoring history here never changes the server-rendered HTML.
+  const [messages, setMessages] = useState<Message[]>(() => loadHistory(userId));
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(storageKey(userId), JSON.stringify(messages.slice(-HISTORY_KEPT)));
+    } catch {
+      // Storage full or blocked (private mode): the chat still works, it just won't be remembered.
+    }
+  }, [messages, userId]);
 
   useEffect(() => {
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
@@ -109,6 +133,20 @@ export function AssistantPanel({ userName, role }: { userName: string; role: "ow
                 Answers from {projectId ? "this project's" : "your projects'"} live data
               </p>
             </div>
+            <div className="flex items-center gap-1">
+            {messages.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm("Clear this chat history?")) setMessages([]);
+                }}
+                aria-label="Clear chat history"
+                title="Clear chat history"
+                className="grid size-8 place-items-center rounded-md text-muted hover:bg-paper hover:text-bad focus-visible:outline-2 focus-visible:outline-blueprint"
+              >
+                <Trash2 className="size-4" />
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -117,6 +155,7 @@ export function AssistantPanel({ userName, role }: { userName: string; role: "ow
             >
               <X className="size-4" />
             </button>
+            </div>
           </header>
 
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm leading-relaxed" aria-live="polite">

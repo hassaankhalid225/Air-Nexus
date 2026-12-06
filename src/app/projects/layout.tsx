@@ -28,7 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</div>
-      <AssistantPanel userName={user.name} role={user.role} />
+      <AssistantPanel userId={user.id} userName={user.name} role={user.role} />
     </div>
   );
 }

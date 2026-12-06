@@ -59,5 +59,5 @@ export async function POST(request: Request) {
       console.error("Grok unavailable, answering from the ledger", error instanceof Error ? error.message : error);
     }
   }
-  return Response.json({ reply: answerFromLedger(user, projects, question), source: "ledger" } satisfies AssistantReply);
+  return Response.json({ reply: answerFromLedger(user, projects, question, projectId), source: "ledger" } satisfies AssistantReply);
 }
