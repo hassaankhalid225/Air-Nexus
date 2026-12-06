@@ -161,3 +161,16 @@ If the thekedar types a different quote, recompute: Net payable = 1,761,000 + qu
 8. **What's next?** WhatsApp notifications when it's your turn (quote, approve, confirm), blueprint versioning attached to each change order, and a real PDF export of the settlement. After that, Urdu UI, since most thekedars will use this on a phone.
 
 (Spare) **Where are photos stored?** As data URLs in Postgres, capped at 2 MB and JPG/PNG/WebP only, checked on the server — fine for a demo; production moves them to object storage.
+
+## Added after the script was written: who can log in
+
+- **Owners** sign up themselves (`/signup` is owner-only).
+- **Thekedars cannot sign up.** When the owner starts a project (`/projects/new`), they either pick a
+  thekedar they already added or choose **Add new thekedar** and set the thekedar's name, login email
+  and password, then share it on WhatsApp / in person. The project header shows the owner
+  "Thekedar signs in with …". The thekedar only ever sees projects they were added to.
+- Optional 30-second beat (if time): New project → Add new thekedar → create → show the "Created
+  thekedar login" line in the Audit trail.
+- Likely judge question: *"Why can't the contractor register?"* — The owner is the paying party and
+  the one who brings the thekedar onto the site; creating the login ties every thekedar account to
+  an owner, so no stranger can join a project, and the audit trail records who created the account.
