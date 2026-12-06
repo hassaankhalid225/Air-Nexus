@@ -15,9 +15,9 @@ const STEPS = [
 
 export function HowItWorks() {
   return (
-    <section aria-labelledby="how-heading" className="border-b border-line">
+    <section id="how" aria-labelledby="how-heading" className="scroll-mt-20 border-b border-line">
       <div className="mx-auto max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
-        <h2 id="how-heading" className="max-w-xl text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+        <h2 id="how-heading" className="max-w-xl font-display text-5xl leading-[0.95] text-ink sm:text-6xl">
           How it works
         </h2>
         <p className="mt-3 max-w-xl text-muted">Three steps, the same for every project, from the first column to the last coat of paint.</p>
@@ -28,7 +28,7 @@ export function HowItWorks() {
                 <span className="font-mono text-sm font-semibold text-brick">0{index + 1}</span>
                 <span aria-hidden className="h-px flex-1 border-t border-dashed border-blueprint" />
               </div>
-              <h3 className="mt-5 text-xl font-semibold text-ink">{step.title}</h3>
+              <h3 className="mt-5 font-display text-3xl text-ink">{step.title}</h3>
               <p className="mt-2 leading-relaxed text-muted">{step.body}</p>
             </li>
           ))}

@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/landing/site-header";
-import { Hero } from "@/components/landing/hero";
+import { BuildStory } from "@/components/landing/build-story";
 import { HowItWorks } from "@/components/landing/how-it-works";
+import { LedgerSection } from "@/components/landing/ledger-section";
 import { FaultTags } from "@/components/landing/fault-tags";
 import { FooterCta } from "@/components/landing/footer-cta";
 
@@ -9,8 +10,9 @@ export default function Home() {
     <div className="flex min-h-full flex-col bg-paper text-ink">
       <SiteHeader />
       <main className="flex-1">
-        <Hero />
+        <BuildStory />
         <HowItWorks />
+        <LedgerSection />
         <FaultTags />
       </main>
       <FooterCta />

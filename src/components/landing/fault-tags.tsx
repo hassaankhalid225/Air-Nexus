@@ -27,10 +27,10 @@ const TAGS = [
 
 export function FaultTags() {
   return (
-    <section aria-labelledby="fault-heading" className="border-b border-line bg-card">
+    <section id="fault" aria-labelledby="fault-heading" className="scroll-mt-20 border-b border-line bg-card">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 sm:px-8 lg:grid-cols-[1fr_1.4fr] lg:gap-16 lg:py-24">
         <div>
-          <h2 id="fault-heading" className="text-3xl font-semibold tracking-tight text-ink sm:text-4xl">
+          <h2 id="fault-heading" className="font-display text-5xl leading-[0.95] text-ink sm:text-6xl">
             Every change says whose it is.
           </h2>
           <p className="mt-4 max-w-md leading-relaxed text-muted">
