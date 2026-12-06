@@ -1,6 +1,6 @@
 import "server-only";
 import type { SessionUser } from "@/lib/auth/session";
-import { CHANGE_STATUS_LABEL, MILESTONE_STATUS_LABEL, isSigned } from "@/lib/domain";
+import { MILESTONE_STATUS_LABEL, changeStatusLabel, isSigned } from "@/lib/domain";
 import { formatDate, formatPKR, formatSignedPKR } from "@/lib/format";
 import { waitingOn, type AssistantProject } from "./context";
 
@@ -133,7 +133,9 @@ function describeChange(c: Change) {
         ? `**not in the bill**, rejected${c.decisionNote ? `: ${c.decisionNote}` : ""}`
         : c.status === "quoted"
           ? `**not in the bill yet**: quoted ${amount}, waiting for the owner's approval`
-          : "**not in the bill yet**: waiting for the contractor's quote";
+          : c.category === "contractor_error"
+            ? "**not in the bill**: the owner flagged it as the contractor's error — waiting for the contractor to accept the fix at Rs 0 or contest it"
+            : "**not in the bill yet**: waiting for the contractor's quote";
   return `CO-${c.number} "${c.title}": ${inBill}`;
 }
 
@@ -151,7 +153,7 @@ function remainingWork(p: AssistantProject) {
     [
       ...openMilestones.map((m) => `${m.title}: ${MILESTONE_STATUS_LABEL[m.status]} (${formatPKR(m.amount)})`),
       ...openChangeWork.map((c) => `CO-${c.number} ${c.title}: ${WORK_LABEL[c.workStatus]}`),
-      ...waitingChanges.map((c) => `CO-${c.number} ${c.title}: ${CHANGE_STATUS_LABEL[c.status]}`),
+      ...waitingChanges.map((c) => `CO-${c.number} ${c.title}: ${changeStatusLabel(c)}`),
     ],
     `${p.milestones.length - openMilestones.length} of ${p.milestones.length} milestones verified · still payable ${formatPKR(l.netPayable)}.`,
   );
@@ -271,7 +273,7 @@ function answerForProject(user: SessionUser, p: AssistantProject, intent: Intent
         p.changeOrders.length
           ? [...p.changeOrders]
               .sort((a, b) => a.number - b.number)
-              .map((c) => `CO-${c.number} ${c.title}: ${CHANGE_STATUS_LABEL[c.status]}, ${c.amount === null ? "not priced yet" : formatSignedPKR(c.amount)}`)
+              .map((c) => `CO-${c.number} ${c.title}: ${changeStatusLabel(c)}, ${c.amount === null ? "not priced yet" : formatSignedPKR(c.amount)}`)
           : ["No change orders yet."],
         `Approved changes add +${formatPKR(l.additions)} to the bill.`,
       );

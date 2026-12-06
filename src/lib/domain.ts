@@ -33,6 +33,13 @@ export const CHANGE_STATUS_LABEL = {
   rejected: "Rejected — drawing stands",
 } as const;
 
+/** Status wording for a change; an owner-flagged contractor error waits on the contractor, not on a quote. */
+export function changeStatusLabel(c: { status: keyof typeof CHANGE_STATUS_LABEL; category: string }) {
+  return c.status === "requested" && c.category === "contractor_error"
+    ? "Waiting for contractor to accept or contest"
+    : CHANGE_STATUS_LABEL[c.status];
+}
+
 export type Ledger = {
   baseline: number;
   additions: number;

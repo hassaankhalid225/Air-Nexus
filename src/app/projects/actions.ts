@@ -539,6 +539,10 @@ export async function resolveDispute(_prev: FormState, formData: FormData): Prom
 // ---------- Owner flags a contractor error: the contractor accepts the fix or contests it ----------
 
 const CONTEST_CATEGORIES = ["owner_change", "site_condition"] as const;
+const NOT_WAITING = done("This change is not waiting for your response.");
+/** Matches the row only while it is still an open owner-flagged fault, so accept and contest can't both win. */
+const openFault = (id: string) =>
+  and(eq(changeOrders.id, id), eq(changeOrders.status, "requested"), eq(changeOrders.category, "contractor_error"));
 
 export async function respondToFault(_prev: FormState, formData: FormData): Promise<FormState> {
   const loaded = await loadChange(formData);
@@ -546,16 +550,18 @@ export async function respondToFault(_prev: FormState, formData: FormData): Prom
   const { user, ctx, isContractor, c } = loaded;
   if (!c) return fail("Change order not found.");
   if (!isContractor) return fail("Only the contractor responds to a fault the owner raised.");
-  if (c.category !== "contractor_error" || c.status !== "requested") return done("This change is not waiting for your response.");
+  if (c.category !== "contractor_error" || c.status !== "requested") return NOT_WAITING;
 
   if (formData.get("decision") === "accept") {
     const days = Number(String(formData.get("extraDays") ?? "0").trim() || "0");
     if (!Number.isInteger(days) || days < 0 || days > 365) return fail("Days to fix must be a whole number from 0 to 365.");
     const now = new Date();
-    await db
+    const updated = await db
       .update(changeOrders)
       .set({ status: "approved", amount: 0, extraDays: days, quotedAt: now, decidedAt: now, decisionNote: null })
-      .where(eq(changeOrders.id, c.id));
+      .where(openFault(c.id))
+      .returning({ id: changeOrders.id });
+    if (!updated.length) return NOT_WAITING; // the other answer (contest) landed first
     await audit(ctx.project.id, user, `Accepted fault on CO-${c.number}`, `Will fix at Rs 0${days ? ` · ${days} days` : ""}`);
     refresh(ctx);
     return done("Accepted. Fix it on site, then upload photos of the corrected work for the owner to verify.");
@@ -568,7 +574,7 @@ export async function respondToFault(_prev: FormState, formData: FormData): Prom
   const parsed = quoteSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return fail(firstError(parsed.error));
   if (parsed.data.amount <= 0) return fail("A contested change needs a price above Rs 0.");
-  await db
+  const updated = await db
     .update(changeOrders)
     .set({
       status: "quoted",
@@ -580,7 +586,9 @@ export async function respondToFault(_prev: FormState, formData: FormData): Prom
 
 Contractor contests the fault: ${reason}`.slice(0, 2000),
     })
-    .where(eq(changeOrders.id, c.id));
+    .where(openFault(c.id))
+    .returning({ id: changeOrders.id });
+  if (!updated.length) return NOT_WAITING; // the other answer (accept) landed first
   await audit(
     ctx.project.id,
     user,

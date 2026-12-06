@@ -1,7 +1,7 @@
 import type { Payment } from "@/db/schema";
 import { requireUser } from "@/lib/auth/session";
 import { getProjectData, getProjectForUser } from "@/lib/projects";
-import { CATEGORY_LABEL, CHANGE_STATUS_LABEL, MILESTONE_STATUS_LABEL } from "@/lib/domain";
+import { CATEGORY_LABEL, MILESTONE_STATUS_LABEL, changeStatusLabel } from "@/lib/domain";
 import { formatDate, formatPKR, formatSignedPKR } from "@/lib/format";
 import { PrintButton } from "./print-button";
 
@@ -110,7 +110,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
                       <td className={`${td} font-mono`}>CO-{c.number}</td>
                       <td className={td}>{c.title}</td>
                       <td className={td}>{CATEGORY_LABEL[c.category]}</td>
-                      <td className={td}>{CHANGE_STATUS_LABEL[c.status]}</td>
+                      <td className={td}>{changeStatusLabel(c)}</td>
                       <td className={`${td} ${num}`}>
                         {counted ? formatSignedPKR(c.amount ?? 0) : <span className="font-sans text-xs">not counted</span>}
                       </td>

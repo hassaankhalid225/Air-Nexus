@@ -1,7 +1,7 @@
 import { Lock, LockOpen } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getProjectData, getProjectForUser } from "@/lib/projects";
-import { CATEGORY_LABEL, CHANGE_STATUS_LABEL, isSigned } from "@/lib/domain";
+import { CATEGORY_LABEL, CHANGE_STATUS_LABEL, changeStatusLabel, isSigned } from "@/lib/domain";
 import { formatDateTime, formatPKR, formatSignedPKR } from "@/lib/format";
 import { decideChange, quoteChange, respondToFault } from "../../actions";
 import { ActionForm } from "@/components/ui/action-form";
@@ -76,7 +76,7 @@ export default async function ChangesPage({
                       <div className="mt-1.5 flex flex-wrap gap-2">
                         <Badge tone={CATEGORY_TONE[c.category]}>{CATEGORY_LABEL[c.category]}</Badge>
                         <Badge tone={STATUS_TONE[c.status]}>
-                          {c.status === "requested" && c.category === "contractor_error" ? "Waiting for contractor" : CHANGE_STATUS_LABEL[c.status]}
+                          {changeStatusLabel(c)}
                         </Badge>
                       </div>
                     </div>

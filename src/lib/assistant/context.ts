@@ -1,7 +1,7 @@
 import "server-only";
 import type { SessionUser } from "@/lib/auth/session";
 import { listProjects } from "@/lib/projects";
-import { CATEGORY_LABEL, CHANGE_STATUS_LABEL, MILESTONE_STATUS_LABEL, REVIEW_SLA_HOURS, isSigned } from "@/lib/domain";
+import { CATEGORY_LABEL, MILESTONE_STATUS_LABEL, REVIEW_SLA_HOURS, changeStatusLabel, isSigned } from "@/lib/domain";
 import { formatDate, formatPKR, formatSignedPKR, hoursSince } from "@/lib/format";
 
 export type AssistantProject = Awaited<ReturnType<typeof listProjects>>[number];
@@ -74,7 +74,7 @@ export function describeProjects(user: SessionUser, projects: AssistantProject[]
         ...(p.changeOrders.length
           ? [...p.changeOrders]
               .sort((a, b) => a.number - b.number)
-              .map((c) => `- CO-${c.number} "${c.title}": ${CATEGORY_LABEL[c.category]}, ${CHANGE_STATUS_LABEL[c.status]}, ${c.amount === null ? "not priced yet" : formatSignedPKR(c.amount)}${c.extraDays ? `, +${c.extraDays} days` : ""}${c.decisionNote ? `, note: ${c.decisionNote}` : ""}`)
+              .map((c) => `- CO-${c.number} "${c.title}": ${CATEGORY_LABEL[c.category]}, ${changeStatusLabel(c)}, ${c.amount === null ? "not priced yet" : formatSignedPKR(c.amount)}${c.extraDays ? `, +${c.extraDays} days` : ""}${c.decisionNote ? `, note: ${c.decisionNote}` : ""}`)
           : ["- none"]),
         "Payments:",
         ...(p.payments.length
