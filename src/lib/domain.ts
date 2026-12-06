@@ -12,7 +12,7 @@ export const CATEGORY_LABEL = {
 
 export const CATEGORY_HINT = {
   owner_change: "Owner asked for it — added to the owner's bill.",
-  contractor_error: "Built off the drawing — thekedar fixes it at Rs 0.",
+  contractor_error: "Built off the drawing — contractor fixes it at Rs 0.",
   site_condition: "Rock, water, hidden pipes — priced and agreed like any change.",
 } as const;
 

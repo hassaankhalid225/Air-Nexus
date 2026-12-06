@@ -164,7 +164,7 @@ export function BuildStory() {
               <em className="text-brick">Who pays?</em>
             </h1>
             <p className="mt-5 max-w-md text-[15px] leading-relaxed text-ink/75 sm:mt-6 sm:text-lg">
-              BudgetBrick puts the owner and the thekedar on one signed baseline. Every change gets a price,
+              BudgetBrick puts the owner and the contractor on one signed baseline. Every change gets a price,
               a reason and two approvals before a single brick moves.
             </p>
             <div className="pointer-events-auto mt-6 flex flex-wrap items-center gap-2 sm:mt-8 sm:gap-3">

@@ -10,7 +10,7 @@ export function SignupForm() {
     <form action={action} className="mt-6 space-y-4" noValidate>
       <FormMessage state={state} />
       <p className="rounded-md bg-blueprint-soft px-3 py-2 text-xs text-blueprint">
-        Sign-up is for owners. You&apos;ll add your thekedar and create their login when you start a project.
+        Sign-up is for owners. You&apos;ll add your contractor and create their login when you start a project.
       </p>
       <div>
         <label htmlFor="name" className={labelClass}>Full name</label>

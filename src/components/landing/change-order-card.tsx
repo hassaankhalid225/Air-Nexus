@@ -35,7 +35,7 @@ export function ChangeOrderCard() {
       </dl>
 
       <div className="space-y-2 border-t border-dashed border-line pt-4">
-        <Sign who="Quoted by thekedar" when="12 Nov, 10:42" />
+        <Sign who="Quoted by contractor" when="12 Nov, 10:42" />
         <Sign who="Approved by owner" when="12 Nov, 19:05" />
       </div>
 

@@ -9,7 +9,7 @@ import { isGoogleSignInEnabled } from "@/lib/supabase/config";
 /**
  * Google → Supabase redirects here with a one-time code. We exchange it server-side, read the
  * verified Google email, then find or create the OWNER in Neon and issue our own session cookie.
- * Thekedar accounts can never be created here — only an owner can create those.
+ * Contractor accounts can never be created here — only an owner can create those.
  */
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   await supabase.auth.signOut();
 
   const [existing] = await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.email, email));
-  if (existing && existing.role !== "owner") return fail("thekedar");
+  if (existing && existing.role !== "owner") return fail("contractor");
 
   let userId = existing?.id;
   if (!userId) {

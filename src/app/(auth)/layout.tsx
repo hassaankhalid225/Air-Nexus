@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             No brick moves off the drawing until both of you have said yes — in writing, with a price.
           </p>
         </div>
-        <p className="text-xs text-muted">Owner and thekedar, one ledger.</p>
+        <p className="text-xs text-muted">Owner and contractor, one ledger.</p>
       </aside>
       <main className="flex items-center justify-center p-6">{children}</main>
     </div>

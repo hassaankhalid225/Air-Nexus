@@ -12,10 +12,10 @@ export const signupSchema = z.object({
 });
 
 export const newContractorSchema = z.object({
-  contractorName: z.string().trim().min(2, "Enter the thekedar's name").max(80),
-  contractorEmail: z.string().trim().toLowerCase().email("Enter a valid email for the thekedar's login"),
+  contractorName: z.string().trim().min(2, "Enter the contractor's name").max(80),
+  contractorEmail: z.string().trim().toLowerCase().email("Enter a valid email for the contractor's login"),
   contractorPhone: z.string().trim().max(20).optional(),
-  contractorPassword: z.string().min(8, "Thekedar's password needs at least 8 characters").max(100),
+  contractorPassword: z.string().min(8, "Contractor's password needs at least 8 characters").max(100),
 });
 
 const rupees = (label: string) =>

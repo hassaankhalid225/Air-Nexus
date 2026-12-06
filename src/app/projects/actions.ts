@@ -78,7 +78,7 @@ export async function createProject(_prev: FormState, formData: FormData): Promi
   });
   if (!parsed.success) return fail(firstError(parsed.error));
 
-  // The owner either picks a thekedar they already added, or creates the thekedar's login right here.
+  // The owner either picks a contractor they already added, or creates the contractor's login right here.
   const mode = formData.get("contractorMode") === "new" ? "new" : "existing";
   let newContractor: { name: string; email: string; phone?: string; password: string } | null = null;
   let contractor: { id: string; name: string } | undefined;
@@ -91,12 +91,12 @@ export async function createProject(_prev: FormState, formData: FormData): Promi
     });
     if (!c.success) return fail(firstError(c.error));
     const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, c.data.contractorEmail));
-    if (taken) return fail("That email already has an account — choose the thekedar from the list or use another email.");
+    if (taken) return fail("That email already has an account — choose the contractor from the list or use another email.");
     newContractor = { name: c.data.contractorName, email: c.data.contractorEmail, phone: c.data.contractorPhone, password: c.data.contractorPassword };
   } else {
     const allowed = await listContractorsForOwner(user.id);
     contractor = allowed.find((c) => c.id === String(formData.get("contractorId") ?? ""));
-    if (!contractor) return fail("Choose a thekedar, or add a new one.");
+    if (!contractor) return fail("Choose a contractor, or add a new one.");
   }
 
   const projectId = await db.transaction(async (tx) => {
@@ -123,7 +123,7 @@ export async function createProject(_prev: FormState, formData: FormData): Promi
     return p.id;
   });
   const baseline = parsed.data.milestones.reduce((s, m) => s + m.amount, 0);
-  if (newContractor) await audit(projectId, user, "Created thekedar login", `${newContractor.name} · ${newContractor.email}`);
+  if (newContractor) await audit(projectId, user, "Created contractor login", `${newContractor.name} · ${newContractor.email}`);
   await audit(projectId, user, "Created project", `${parsed.data.milestones.length} milestones · baseline ${formatPKR(baseline)}`);
   revalidatePath("/projects");
   redirect(`/projects/${projectId}`);
@@ -154,7 +154,7 @@ async function loadMilestone(formData: FormData) {
 export async function startMilestone(_prev: FormState, formData: FormData): Promise<FormState> {
   const { user, ctx, isContractor, m } = await loadMilestone(formData);
   if (!m) return fail("Milestone not found.");
-  if (!isContractor) return fail("Only the thekedar starts work.");
+  if (!isContractor) return fail("Only the contractor starts work.");
   if (!isSigned(ctx.project)) return fail("Both parties must sign the baseline first.");
   if (m.status !== "pending") return done("Already started.");
   await db.update(milestones).set({ status: "in_progress" }).where(eq(milestones.id, m.id));
@@ -166,7 +166,7 @@ export async function startMilestone(_prev: FormState, formData: FormData): Prom
 export async function submitProof(_prev: FormState, formData: FormData): Promise<FormState> {
   const { user, ctx, isContractor, m } = await loadMilestone(formData);
   if (!m) return fail("Milestone not found.");
-  if (!isContractor) return fail("Only the thekedar submits proof.");
+  if (!isContractor) return fail("Only the contractor submits proof.");
   if (m.status !== "in_progress" && m.status !== "revision") return fail("This milestone is not open for proof.");
   const photo = await readPhoto(formData.get("photo"));
   if (photo === "too-big") return fail("Photo is larger than 2 MB — please pick a smaller one.");
@@ -196,7 +196,7 @@ export async function reviewMilestone(_prev: FormState, formData: FormData): Pro
     return done("Verified — added to work done.");
   }
   const note = String(formData.get("note") ?? "").trim().slice(0, 300);
-  if (note.length < 5) return fail("Tell the thekedar what to fix (a reason is required).");
+  if (note.length < 5) return fail("Tell the contractor what to fix (a reason is required).");
   await db.update(milestones).set({ status: "revision", revisionNote: note }).where(eq(milestones.id, m.id));
   await audit(ctx.project.id, user, "Requested revision", `${m.title}: ${note}`);
   refresh(ctx);
@@ -217,7 +217,7 @@ export async function raiseChange(_prev: FormState, formData: FormData): Promise
   const amount = parsed.data.amount === "" || parsed.data.amount === undefined ? null : parsed.data.amount;
   const days = parsed.data.extraDays === "" || parsed.data.extraDays === undefined ? null : parsed.data.extraDays;
 
-  // Contractor errors are always free to the owner. A thekedar who raises a change prices it at once.
+  // Contractor errors are always free to the owner. A contractor who raises a change prices it at once.
   let status: "requested" | "quoted" = "requested";
   let finalAmount: number | null = null;
   let finalDays: number | null = null;
@@ -226,7 +226,7 @@ export async function raiseChange(_prev: FormState, formData: FormData): Promise
     finalAmount = 0;
     finalDays = days ?? 0;
   } else if (isContractor) {
-    if (amount === null || days === null) return fail("As the thekedar, include the price and extra days.");
+    if (amount === null || days === null) return fail("As the contractor, include the price and extra days.");
     status = "quoted";
     finalAmount = amount;
     finalDays = days;
@@ -254,7 +254,7 @@ export async function raiseChange(_prev: FormState, formData: FormData): Promise
     `${CATEGORY_LABEL[category]} · ${parsed.data.title}${finalAmount !== null ? ` · ${formatSignedPKR(finalAmount)}` : ""}`,
   );
   refresh(ctx);
-  return done(status === "quoted" ? `CO-${number} raised. Waiting for the owner's approval.` : `CO-${number} raised. Waiting for the thekedar's quote.`);
+  return done(status === "quoted" ? `CO-${number} raised. Waiting for the owner's approval.` : `CO-${number} raised. Waiting for the contractor's quote.`);
 }
 
 async function loadChange(formData: FormData) {
@@ -269,7 +269,7 @@ async function loadChange(formData: FormData) {
 export async function quoteChange(_prev: FormState, formData: FormData): Promise<FormState> {
   const { user, ctx, isContractor, c } = await loadChange(formData);
   if (!c) return fail("Change order not found.");
-  if (!isContractor) return fail("Only the thekedar quotes a change.");
+  if (!isContractor) return fail("Only the contractor quotes a change.");
   if (c.status !== "requested") return done("This change was already quoted.");
   const parsed = quoteSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return fail(firstError(parsed.error));
@@ -317,12 +317,12 @@ export async function recordPayment(_prev: FormState, formData: FormData): Promi
   await db.insert(payments).values({ projectId: ctx.project.id, ...parsed.data });
   await audit(ctx.project.id, user, "Recorded payment", `${formatPKR(parsed.data.amount)} · ${parsed.data.method}${parsed.data.reference ? ` · ${parsed.data.reference}` : ""}`);
   refresh(ctx);
-  return done("Payment recorded. It counts once the thekedar confirms receipt.");
+  return done("Payment recorded. It counts once the contractor confirms receipt.");
 }
 
 export async function confirmPayment(_prev: FormState, formData: FormData): Promise<FormState> {
   const { user, ctx, isContractor } = await load(formData);
-  if (!isContractor) return fail("Only the thekedar confirms receipt.");
+  if (!isContractor) return fail("Only the contractor confirms receipt.");
   const [p] = await db
     .select()
     .from(payments)

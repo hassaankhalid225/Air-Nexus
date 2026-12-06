@@ -74,27 +74,27 @@ export function NewProjectForm({ contractors }: { contractors: Contractor[] }) {
 
       <section className="rounded-lg border border-line bg-card p-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold">Thekedar</h2>
-          <p className="text-xs text-muted">Thekedars can&apos;t sign up — you create their login and share it with them.</p>
+          <h2 className="text-sm font-semibold">Contractor</h2>
+          <p className="text-xs text-muted">Contractors can&apos;t sign up — you create their login and share it with them.</p>
         </div>
         <input type="hidden" name="contractorMode" value={mode} />
-        <div className="mt-3 inline-flex rounded-md border border-line p-1 text-sm" role="tablist" aria-label="Thekedar">
+        <div className="mt-3 inline-flex rounded-md border border-line p-1 text-sm" role="tablist" aria-label="Contractor">
           <button type="button" role="tab" aria-selected={mode === "existing"} disabled={!contractors.length} onClick={() => setMode("existing")}
             className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 disabled:cursor-not-allowed disabled:opacity-40 ${mode === "existing" ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}
-            title={contractors.length ? undefined : "You haven't added any thekedar yet"}>
-            <Users className="size-4" /> My thekedars
+            title={contractors.length ? undefined : "You haven't added any contractor yet"}>
+            <Users className="size-4" /> My contractors
           </button>
           <button type="button" role="tab" aria-selected={mode === "new"} onClick={() => setMode("new")}
             className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 ${mode === "new" ? "bg-ink text-paper" : "text-muted hover:text-ink"}`}>
-            <UserPlus className="size-4" /> Add new thekedar
+            <UserPlus className="size-4" /> Add new contractor
           </button>
         </div>
 
         {mode === "existing" ? (
           <div className="mt-4 max-w-md">
-            <label htmlFor={`${uid}-contractor`} className={labelClass}>Choose thekedar</label>
+            <label htmlFor={`${uid}-contractor`} className={labelClass}>Choose contractor</label>
             <select id={`${uid}-contractor`} name="contractorId" value={fields.contractorId} onChange={set("contractorId")} className={inputClass}>
-              <option value="" disabled>Choose a thekedar</option>
+              <option value="" disabled>Choose a contractor</option>
               {contractors.map((c) => (
                 <option key={c.id} value={c.id}>{c.name} — {c.email}</option>
               ))}
@@ -103,7 +103,7 @@ export function NewProjectForm({ contractors }: { contractors: Contractor[] }) {
         ) : (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div>
-              <label htmlFor={`${uid}-cname`} className={labelClass}>Thekedar / company name</label>
+              <label htmlFor={`${uid}-cname`} className={labelClass}>Contractor / company name</label>
               <input id={`${uid}-cname`} name="contractorName" value={fields.contractorName} onChange={set("contractorName")} maxLength={80} placeholder="Ustad Akram (Akram Builders)" className={inputClass} />
             </div>
             <div>
@@ -115,11 +115,11 @@ export function NewProjectForm({ contractors }: { contractors: Contractor[] }) {
               <input id={`${uid}-cemail`} name="contractorEmail" type="email" autoComplete="off" value={fields.contractorEmail} onChange={set("contractorEmail")} placeholder="akram@example.com" className={inputClass} />
             </div>
             <div>
-              <label htmlFor={`${uid}-cpass`} className={labelClass}>Password for the thekedar</label>
+              <label htmlFor={`${uid}-cpass`} className={labelClass}>Password for the contractor</label>
               <input id={`${uid}-cpass`} name="contractorPassword" type="text" autoComplete="new-password" value={fields.contractorPassword} onChange={set("contractorPassword")} placeholder="At least 8 characters" className={`${inputClass} font-mono`} />
             </div>
             <p className="text-xs text-muted sm:col-span-2">
-              Share this email and password with your thekedar (WhatsApp or in person). They sign in at the same login page and only see projects you add them to.
+              Share this email and password with your contractor (WhatsApp or in person). They sign in at the same login page and only see projects you add them to.
             </p>
           </div>
         )}

@@ -42,7 +42,7 @@ export default async function ChangesPage({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Change orders</h2>
-            <p className="text-sm text-muted">Work on a change stays locked until the thekedar has priced it and the owner has approved.</p>
+            <p className="text-sm text-muted">Work on a change stays locked until the contractor has priced it and the owner has approved.</p>
           </div>
           <nav className="flex gap-1 rounded-md border border-line bg-card p-1 text-sm" aria-label="Filter change orders">
             {FILTERS.map((f) => (
@@ -95,7 +95,7 @@ export default async function ChangesPage({
                   )}
                   {c.decisionNote && <p className="mt-2 text-sm"><span className="text-muted">Owner&apos;s note:</span> {c.decisionNote}</p>}
                   {c.category === "contractor_error" && (
-                    <p className="mt-2 text-xs text-bad">Built off the signed drawing — the thekedar fixes this at no cost to the owner.</p>
+                    <p className="mt-2 text-xs text-bad">Built off the signed drawing — the contractor fixes this at no cost to the owner.</p>
                   )}
 
                   {!isOwner && c.status === "requested" && (

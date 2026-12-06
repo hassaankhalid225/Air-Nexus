@@ -34,7 +34,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           <div>
             <dt className="text-xs text-muted">Paid (confirmed)</dt>
             <dd className="font-mono tabular text-lg font-medium">{formatPKR(ledger.paidConfirmed)}</dd>
-            <dd className="mt-0.5 text-xs text-muted">Only receipts the thekedar confirmed</dd>
+            <dd className="mt-0.5 text-xs text-muted">Only receipts the contractor confirmed</dd>
           </div>
           <span aria-hidden className="hidden pb-5 font-mono text-muted sm:block">=</span>
           <div>
@@ -47,7 +47,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
           <p className="mt-4 flex items-center gap-2 rounded-md bg-warn-soft px-3 py-2 text-sm text-warn">
             <Clock className="size-4 shrink-0" />
             <span>
-              <span className="font-mono tabular font-medium">{formatPKR(ledger.paidUnconfirmed)}</span> awaiting thekedar confirmation — not counted yet.
+              <span className="font-mono tabular font-medium">{formatPKR(ledger.paidUnconfirmed)}</span> awaiting contractor confirmation — not counted yet.
             </span>
           </p>
         )}
@@ -57,7 +57,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
         {isOwner && (
           <section className="h-fit rounded-lg border border-line bg-card p-5">
             <h2 className="text-sm font-semibold">Record a payment</h2>
-            <p className="mt-1 text-xs text-muted">It counts towards &ldquo;paid&rdquo; once the thekedar confirms receipt.</p>
+            <p className="mt-1 text-xs text-muted">It counts towards &ldquo;paid&rdquo; once the contractor confirms receipt.</p>
             <ActionForm action={recordPayment} hidden={{ projectId: project.id }} className="mt-4 space-y-3">
               <div>
                 <label htmlFor="pay-amount" className={labelClass}>Amount (Rs)</label>
@@ -95,7 +95,7 @@ export default async function PaymentsPage({ params }: { params: Promise<{ id: s
               <p className="font-medium">No payments recorded yet</p>
               <p className="mx-auto mt-1 max-w-sm text-sm text-muted">
                 {isOwner
-                  ? "Record each transfer, cheque or cash handover here. The thekedar confirms it on their phone."
+                  ? "Record each transfer, cheque or cash handover here. The contractor confirms it on their phone."
                   : "When the owner records a payment, it appears here for you to confirm."}
               </p>
             </div>

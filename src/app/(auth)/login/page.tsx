@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <GoogleSection error={error} />
       <LoginForm />
       <p className="mt-4 text-xs text-muted">
-        Thekedar? You don&apos;t sign up — the owner creates your login and shares it with you.
+        Contractor? You don&apos;t sign up — the owner creates your login and shares it with you.
       </p>
     </div>
   );

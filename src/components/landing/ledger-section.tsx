@@ -12,7 +12,7 @@ export function LedgerSection() {
           </h2>
           <p className="mt-6 max-w-md leading-relaxed text-muted">
             Net payable is always Baseline + approved changes − deductions − paid. A change only reaches the
-            bill once both locks are open: the thekedar quoted it and the owner approved it.
+            bill once both locks are open: the contractor quoted it and the owner approved it.
           </p>
         </div>
         <div className="relative mx-auto w-full max-w-md lg:max-w-none">

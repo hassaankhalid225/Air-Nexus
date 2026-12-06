@@ -39,7 +39,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
           <dd className="font-medium">{ownerName}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Thekedar</dt>
+          <dt className="text-xs text-muted">Contractor</dt>
           <dd className="font-medium">{contractorName}</dd>
         </div>
         <div>
@@ -182,7 +182,7 @@ export default async function SettlementPage({ params }: { params: Promise<{ id:
       <section className="mt-16 grid break-inside-avoid gap-10 sm:grid-cols-2 print:grid-cols-2">
         {[
           { role: "Owner", name: ownerName },
-          { role: "Thekedar", name: contractorName },
+          { role: "Contractor", name: contractorName },
         ].map((s) => (
           <div key={s.role}>
             <div className="h-12 border-b border-ink" />

@@ -23,7 +23,7 @@ export function LedgerStrip({ ledger }: { ledger: Ledger }) {
           <p className="text-xs font-medium text-brick">Net payable</p>
           <p className="mt-1 font-mono tabular text-2xl font-semibold text-brick">{formatPKR(ledger.netPayable)}</p>
           {ledger.paidUnconfirmed > 0 && (
-            <p className="mt-1 text-xs text-muted">{formatPKR(ledger.paidUnconfirmed)} paid, awaiting thekedar&apos;s confirmation</p>
+            <p className="mt-1 text-xs text-muted">{formatPKR(ledger.paidUnconfirmed)} paid, awaiting contractor&apos;s confirmation</p>
           )}
         </div>
       </div>

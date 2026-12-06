@@ -6,7 +6,7 @@ import { FieldError, FormMessage, SubmitButton, inputClass, labelClass } from "@
 
 const DEMO = [
   { label: "Owner — Ayesha Raza", email: "owner@budgetbrick.demo" },
-  { label: "Thekedar — Rashid Builders", email: "thekedar@budgetbrick.demo" },
+  { label: "Contractor — Rashid Builders", email: "thekedar@budgetbrick.demo" },
 ];
 
 export function LoginForm() {

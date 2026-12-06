@@ -10,7 +10,7 @@ const ROWS = [
   { label: "Baseline contract", sign: "", amount: BASELINE },
   { label: "Approved changes", sign: "+", amount: APPROVED_ADDITIONS },
   { label: "Deductions", sign: "−", amount: DEDUCTIONS },
-  { label: "Paid, confirmed by thekedar", sign: "−", amount: PAID },
+  { label: "Paid, confirmed by contractor", sign: "−", amount: PAID },
 ] as const;
 
 export function MiniLedger() {

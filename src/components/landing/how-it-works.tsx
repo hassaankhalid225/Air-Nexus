@@ -5,11 +5,11 @@ const STEPS = [
   },
   {
     title: "Lock every change",
-    body: "The owner asks, the thekedar quotes, the owner approves. Until both have said yes, the change stays locked and no one can bill for it.",
+    body: "The owner asks, the contractor quotes, the owner approves. Until both have said yes, the change stays locked and no one can bill for it.",
   },
   {
     title: "Prove and pay",
-    body: "The thekedar uploads site photos for each milestone. The owner verifies or asks for a revision with a reason within 48 hours, and every payment lands in the ledger.",
+    body: "The contractor uploads site photos for each milestone. The owner verifies or asks for a revision with a reason within 48 hours, and every payment lands in the ledger.",
   },
 ] as const;
 

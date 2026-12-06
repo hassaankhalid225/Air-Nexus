@@ -35,11 +35,11 @@ export default async function ProjectLayout({
             </p>
           </div>
           <p className="text-sm text-muted">
-            Owner <span className="font-medium text-ink">{ownerName}</span> · Thekedar{" "}
+            Owner <span className="font-medium text-ink">{ownerName}</span> · Contractor{" "}
             <span className="font-medium text-ink">{contractorName}</span>
             {isOwner && (
               <span className="mt-0.5 block text-xs sm:text-right">
-                Thekedar signs in with <span className="font-mono text-ink">{contractorEmail}</span>
+                Contractor signs in with <span className="font-mono text-ink">{contractorEmail}</span>
               </span>
             )}
           </p>

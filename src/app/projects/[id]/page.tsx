@@ -43,7 +43,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ id
                 </p>
                 <ul className="mt-2 space-y-0.5 text-sm">
                   <li>{project.ownerSignedAt ? "✓" : "○"} Owner {ownerName} {project.ownerSignedAt && <span className="text-muted">· {formatDateTime(project.ownerSignedAt)}</span>}</li>
-                  <li>{project.contractorSignedAt ? "✓" : "○"} Thekedar {contractorName} {project.contractorSignedAt && <span className="text-muted">· {formatDateTime(project.contractorSignedAt)}</span>}</li>
+                  <li>{project.contractorSignedAt ? "✓" : "○"} Contractor {contractorName} {project.contractorSignedAt && <span className="text-muted">· {formatDateTime(project.contractorSignedAt)}</span>}</li>
                 </ul>
               </div>
             </div>
@@ -105,7 +105,7 @@ export default async function ProjectOverview({ params }: { params: Promise<{ id
                       <img src={m.proofPhoto} alt={`Proof photo for ${m.title}`} className="h-28 w-44 rounded border border-line object-cover" />
                     )}
                     <div className="min-w-0 flex-1 text-sm">
-                      {m.proofNote && <p><span className="text-muted">Thekedar&apos;s note:</span> {m.proofNote}</p>}
+                      {m.proofNote && <p><span className="text-muted">Contractor&apos;s note:</span> {m.proofNote}</p>}
                       {m.submittedAt && <p className="mt-1 text-xs text-muted">Submitted {formatDateTime(m.submittedAt)}</p>}
                       {m.revisionNote && m.status === "revision" && (
                         <p className="mt-2 rounded bg-bad-soft px-2 py-1 text-bad">Owner asked to fix: {m.revisionNote}</p>

@@ -49,8 +49,8 @@ export function RaiseChangeForm({ projectId, isOwner }: { projectId: string; isO
           </div>
         </div>
       )}
-      {isOwner && category !== "contractor_error" && <p className="text-xs text-muted">The thekedar will price this. Nothing is built until you approve the price.</p>}
-      {category === "contractor_error" && <p className="text-xs text-bad">Logged at Rs 0 — the thekedar fixes it at their own cost.</p>}
+      {isOwner && category !== "contractor_error" && <p className="text-xs text-muted">The contractor will price this. Nothing is built until you approve the price.</p>}
+      {category === "contractor_error" && <p className="text-xs text-bad">Logged at Rs 0 — the contractor fixes it at their own cost.</p>}
       <PhotoInput label="Photo or marked-up drawing (optional)" />
       <SubmitButton pendingText="Raising…">Raise change order</SubmitButton>
     </ActionForm>

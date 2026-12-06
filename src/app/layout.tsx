@@ -14,7 +14,7 @@ const instrumentSerif = Instrument_Serif({
 export const metadata: Metadata = {
   title: "BudgetBrick — every change on site, agreed in writing",
   description:
-    "Owner and thekedar share one ledger: milestones, signed change orders, photo proof and a running bill nobody can argue with.",
+    "Owner and contractor share one ledger: milestones, signed change orders, photo proof and a running bill nobody can argue with.",
 };
 
 // Light by default; a saved "dark" choice is applied before paint to avoid a flash.

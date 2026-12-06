@@ -7,7 +7,7 @@ No slides. Live URL only: **https://air-nexus.vercel.app**
 1. **Reseed the live DB** so every number below is exact: `npx tsx scripts/seed.ts` (uses `.env.local` → Neon prod). Do it once; never mid-demo.
 2. One laptop on the projector, browser zoom 125%, notifications off, light mode.
    - **Left window (normal Chrome):** signed in as **Owner — Ayesha Raza**.
-   - **Right window (Incognito):** signed in as **Thekedar — Rashid Builders**.
+   - **Right window (Incognito):** signed in as **Contractor — Rashid Builders**.
    - Both on Raza House → Overview. Click every tab once in both windows (warms Vercel + Neon).
 3. Put `plaster-fixed.jpg` (real JPG, under 2 MB) on the desktop for the proof re-upload.
 4. Backup laptop on Hamna's phone hotspot, same two windows already signed in.
@@ -19,7 +19,7 @@ No slides. Live URL only: **https://air-nexus.vercel.app**
 |---|---|
 | **Hassaan** | Narrator: hook, the "why" at each beat, close. Leads Q&A. |
 | **Usman** | Drives the keyboard/mouse (both windows). Speaks only for the code answers. |
-| **Yumna** | Voices the thekedar ("I'm Rashid, I'm pricing the grill…") when the right window is active. Answers backend/security questions. |
+| **Yumna** | Voices the contractor ("I'm Rashid, I'm pricing the grill…") when the right window is active. Answers backend/security questions. |
 | **Hamna** | Timekeeper (holds up fingers at 2:00 / 4:00 / 6:00), fallback owner, answers design questions. |
 
 ## Seed numbers judges see at the start (Owner, Raza House)
@@ -28,7 +28,7 @@ No slides. Live URL only: **https://air-nexus.vercel.app**
 |---|---|---|---|---|
 | Rs 4,200,000 | Rs 83,000 | Rs 0 | Rs 2,500,000 | **Rs 1,783,000** |
 
-Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs 4,283,000.
+Under it: "Rs 500,000 paid, awaiting contractor's confirmation". Contract total Rs 4,283,000.
 (Additions = CO-1 kitchen wall +48,000 + CO-2 rock +35,000; CO-3 contractor error = Rs 0.)
 
 ---
@@ -37,7 +37,7 @@ Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs
 
 ### 0:00–0:20 — Hook (Hassaan, no clicks; landing page on screen)
 
-> "DHA Islamabad. Ayesha asks her thekedar to move the kitchen wall two feet. He says *'Ho jaye ga, baji.'* No price, no paper. At the final bill there are lakhs of 'extras'. She says the wall was his mistake; he says it was her idea. **The wall moved — who pays?** Today that's settled by a diary, a WhatsApp voice note and a fight. BudgetBrick settles it *before* the brick is laid."
+> "DHA Islamabad. Ayesha asks her contractor to move the kitchen wall two feet. He says *'Ho jaye ga, baji.'* No price, no paper. At the final bill there are lakhs of 'extras'. She says the wall was his mistake; he says it was her idea. **The wall moved — who pays?** Today that's settled by a diary, a WhatsApp voice note and a fight. BudgetBrick settles it *before* the brick is laid."
 
 ### 0:20–0:45 — Landing → Projects (Usman drives Left)
 
@@ -49,7 +49,7 @@ Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs
 
 - Point at the ledger strip: "One line, one formula: baseline plus approved changes minus deductions minus *confirmed* payments."
 - Point at the lock line: "Baseline signed — changes only through change orders." Both parties signed; nobody can edit the milestones after that.
-- Point at milestone 3 *Plaster, electrical & plumbing*: **"Owner overdue — waiting 54h (limit 48h)"** (number grows if reseeded earlier). "The rules protect the thekedar too — the owner can't sit on proof forever."
+- Point at milestone 3 *Plaster, electrical & plumbing*: **"Owner overdue — waiting 54h (limit 48h)"** (number grows if reseeded earlier). "The rules protect the contractor too — the owner can't sit on proof forever."
 
 ### 1:20–1:45 — Deduction: CO-4 (Left)
 
@@ -60,7 +60,7 @@ Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs
 ### 1:45–3:00 — WOW: the dual lock on CO-5 (both windows)
 
 - Left: CO-5 *Add steel grill on front balcony* — **"Not priced" · "Work locked"**. Hassaan: "Ayesha asked for it. Nothing gets built until it has a price *and* her yes."
-- Switch to **Right (thekedar)**, refresh → Raza House → **Change orders** (badge **1**).
+- Switch to **Right (contractor)**, refresh → Raza House → **Change orders** (badge **1**).
   Yumna: "I'm Rashid. Twelve feet of square bar, painted — eighteen thousand, two days."
   Type Price **18000**, Extra days **2** → **Send quote**. CO-5 becomes "Waiting for owner".
 - Switch to **Left**, **refresh**. Changes badge is back to **1**. CO-5 shows **+Rs 18,000 · +2 days**, "Approving adds **Rs 18,000** to your bill, plus 2 days on the schedule."
@@ -73,23 +73,23 @@ Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs
 
 - **Change orders** → right panel *Raise a change*:
   What changes: `Bathroom door 3 inches narrower than drawing` · Details: `Door frame fixed at 2'9" instead of 3' as per drawing v2.` · Who caused it: **Contractor error**.
-- Point at the red hint before submitting: "Logged at Rs 0 — the thekedar fixes it at their own cost." No price field exists.
+- Point at the red hint before submitting: "Logged at Rs 0 — the contractor fixes it at their own cost." No price field exists.
 - **Raise change order** → **CO-6**, shows **Rs 0**. Optional one click: **Approve & unlock work** — Contract total stays **Rs 4,279,000**.
   Hassaan: "The category decides who pays — and the server enforces it, not the form."
 
 ### 3:30–4:30 — Proof: revision, re-upload, verify (both windows)
 
-- Left → **Overview** → milestone 3, sample photo + thekedar's note.
-- Click **Request revision** with the reason empty → inline error **"Tell the thekedar what to fix (a reason is required)."**
+- Left → **Overview** → milestone 3, sample photo + contractor's note.
+- Click **Request revision** with the reason empty → inline error **"Tell the contractor what to fix (a reason is required)."**
 - Type `Plaster cracked near the stair window` → **Request revision**. Badge turns red: **Revision requested**.
-- Right (thekedar) refresh → red note "Owner asked to fix: …" and the **Submit proof of work** form.
+- Right (contractor) refresh → red note "Owner asked to fix: …" and the **Submit proof of work** form.
   Attach `plaster-fixed.jpg`, note `Crack cut and re-plastered, cured 2 days` → **Send to owner for checking**.
 - Left refresh → new photo → **Verify — work is correct** → **Verified**.
-  (If short on time: skip the re-upload; just show the revision note in the thekedar window and move on.)
+  (If short on time: skip the re-upload; just show the revision note in the contractor window and move on.)
 
 ### 4:30–5:10 — Payment confirmation (Right → Left)
 
-- Right (thekedar) → **Payments** (badge **1**). Rs 500,000 · Cash · Voucher #12 · *Awaiting confirmation*.
+- Right (contractor) → **Payments** (badge **1**). Rs 500,000 · Cash · Voucher #12 · *Awaiting confirmation*.
   Yumna: "Ayesha says she paid cash on site. It doesn't count until I say I got it."
 - **Confirm received** → browser confirm "Confirm you received Rs 500,000? This cannot be undone." → OK.
 - Left → **Payments**, refresh: Paid (confirmed) **Rs 2,500,000 → Rs 3,000,000**, Net payable **Rs 1,779,000 → Rs 1,279,000**; the yellow "awaiting confirmation" bar is gone.
@@ -102,7 +102,7 @@ Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs
 ### 5:40–6:10 — Printable settlement (Left)
 
 - Tab **Settlement** → scroll to totals: Baseline **Rs 4,200,000**, + additions **Rs 101,000**, − deductions **Rs 22,000**, = Contract total **Rs 4,279,000**, − paid **Rs 3,000,000**, **Net payable Rs 1,279,000**. Unapproved items say "not counted".
-- Click **Print** → show the print preview (signature lines for owner and thekedar) → Cancel.
+- Click **Print** → show the print preview (signature lines for owner and contractor) → Cancel.
   Hassaan: "This is the paper they sign at handover. No argument left to have."
 
 ### 6:10–6:25 — Dark mode (only if Hamna signals time)
@@ -129,7 +129,7 @@ Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs
 | Milestone 3 verified | — no ledger change; Projects card shows 3 of 4 verified — |||||
 | Rs 500,000 confirmed | 101,000 | 22,000 | 4,279,000 | 3,000,000 | **1,279,000** |
 
-If the thekedar types a different quote, recompute: Net payable = 1,761,000 + quote − 500,000.
+If the contractor types a different quote, recompute: Net payable = 1,761,000 + quote − 500,000.
 
 ## Fallback plan
 
@@ -146,31 +146,31 @@ If the thekedar types a different quote, recompute: Net payable = 1,761,000 + qu
 
 1. **What's the stack?** Next.js 16 App Router with server actions, Drizzle ORM on Neon Postgres, deployed on Vercel from `main`. Sessions are signed `jose` JWTs in httpOnly cookies, passwords hashed with bcrypt, every input validated with zod on the server.
 
-2. **What stops the thekedar from approving his own quote, or the owner from confirming a payment?** Every action re-checks the role on the server against the project's `ownerId` / `contractorId` — e.g. `decideChange` returns "Only the owner approves a change." Hiding the button is UX; the server check is the security.
+2. **What stops the contractor from approving his own quote, or the owner from confirming a payment?** Every action re-checks the role on the server against the project's `ownerId` / `contractorId` — e.g. `decideChange` returns "Only the owner approves a change." Hiding the button is UX; the server check is the security.
 
-3. **How does this actually prevent disputes?** Work on a change stays locked until it has a thekedar's price and an owner's approval, and a payment only counts after the receiver confirms it. Every step is in an append-only audit trail with who, when and device, so the settlement is something both already agreed to line by line.
+3. **How does this actually prevent disputes?** Work on a change stays locked until it has a contractor's price and an owner's approval, and a payment only counts after the receiver confirms it. Every step is in an append-only audit trail with who, when and device, so the settlement is something both already agreed to line by line.
 
 4. **Why not just a static page or a spreadsheet?** A spreadsheet has one editor and no rules — whoever holds it wins the argument. Here two separate accounts must each act, the server enforces the order of steps, and the bill recalculates from the database every time.
 
 5. **Is the audit trail really tamper-proof?** The app has no update or delete path for audit rows — only inserts, written in the same action as the change. Honest gap: it's enforced in the application today; the next step is a Postgres trigger/REVOKE so even a direct DB login can't alter it.
 
-6. **What if the thekedar files his own mistake as a "site condition" to get paid?** He can, but it only becomes a cost if the owner approves it — a disputed category is simply rejected with a reason, which is required and logged. Contractor errors themselves are forced to Rs 0 on the server, regardless of what the form sends.
+6. **What if the contractor files his own mistake as a "site condition" to get paid?** He can, but it only becomes a cost if the owner approves it — a disputed category is simply rejected with a reason, which is required and logged. Contractor errors themselves are forced to Rs 0 on the server, regardless of what the form sends.
 
 7. **Net payable is Rs 1.28M — is that due today?** It's the balance on the whole contract, using the formula Baseline + additions − deductions − confirmed paid. Milestone verification tells the owner which part of it is earned; showing "due now" separately is a small next step.
 
-8. **What's next?** WhatsApp notifications when it's your turn (quote, approve, confirm), blueprint versioning attached to each change order, and a real PDF export of the settlement. After that, Urdu UI, since most thekedars will use this on a phone.
+8. **What's next?** WhatsApp notifications when it's your turn (quote, approve, confirm), blueprint versioning attached to each change order, and a real PDF export of the settlement. After that, Urdu UI, since most contractors will use this on a phone.
 
 (Spare) **Where are photos stored?** As data URLs in Postgres, capped at 2 MB and JPG/PNG/WebP only, checked on the server — fine for a demo; production moves them to object storage.
 
 ## Added after the script was written: who can log in
 
 - **Owners** sign up themselves (`/signup` is owner-only).
-- **Thekedars cannot sign up.** When the owner starts a project (`/projects/new`), they either pick a
-  thekedar they already added or choose **Add new thekedar** and set the thekedar's name, login email
+- **Contractors cannot sign up.** When the owner starts a project (`/projects/new`), they either pick a
+  contractor they already added or choose **Add new contractor** and set the contractor's name, login email
   and password, then share it on WhatsApp / in person. The project header shows the owner
-  "Thekedar signs in with …". The thekedar only ever sees projects they were added to.
-- Optional 30-second beat (if time): New project → Add new thekedar → create → show the "Created
-  thekedar login" line in the Audit trail.
+  "Contractor signs in with …". The contractor only ever sees projects they were added to.
+- Optional 30-second beat (if time): New project → Add new contractor → create → show the "Created
+  contractor login" line in the Audit trail.
 - Likely judge question: *"Why can't the contractor register?"* — The owner is the paying party and
-  the one who brings the thekedar onto the site; creating the login ties every thekedar account to
+  the one who brings the contractor onto the site; creating the login ties every contractor account to
   an owner, so no stranger can join a project, and the audit trail records who created the account.

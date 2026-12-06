@@ -32,8 +32,8 @@ export default async function ProjectsPage() {
           <p className="text-lg font-medium">No projects yet</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-muted">
             {isOwner
-              ? "Start one with your plot, your thekedar and the payment stages you agreed on."
-              : "When an owner adds you as their thekedar, the project shows up here for you to sign."}
+              ? "Start one with your plot, your contractor and the payment stages you agreed on."
+              : "When an owner adds you as their contractor, the project shows up here for you to sign."}
           </p>
           {isOwner && (
             <Link href="/projects/new" className="mt-4 inline-flex h-10 items-center gap-2 rounded-md bg-ink px-4 text-sm font-medium text-paper">
@@ -63,7 +63,7 @@ export default async function ProjectsPage() {
                     {!signed ? <Badge tone="warn">Awaiting signatures</Badge> : waitingOnMe ? <Badge tone="brick">Needs you</Badge> : <Badge tone="ok">Up to date</Badge>}
                   </div>
                   <p className="mt-3 text-sm text-muted">
-                    {isOwner ? `Thekedar: ${contractorName}` : `Owner: ${ownerName}`}
+                    {isOwner ? `Contractor: ${contractorName}` : `Owner: ${ownerName}`}
                   </p>
                   <div className="mt-4 h-1.5 overflow-hidden rounded bg-line">
                     <div className="h-full bg-blueprint" style={{ width: `${milestones.length ? (verified / milestones.length) * 100 : 0}%` }} />

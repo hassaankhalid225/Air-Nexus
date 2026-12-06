@@ -16,7 +16,7 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
     <div className="space-y-4">
       <p className="flex items-start gap-2 rounded-md border border-line bg-card px-4 py-3 text-sm">
         <Lock className="mt-0.5 size-4 shrink-0 text-blueprint" />
-        <span>Append-only. Nobody — owner, thekedar or us — can edit or delete these entries.</span>
+        <span>Append-only. Nobody — owner, contractor or us — can edit or delete these entries.</span>
       </p>
 
       {events.length === 0 ? (
@@ -34,7 +34,7 @@ export default async function AuditPage({ params }: { params: Promise<{ id: stri
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 text-sm">
                   <span className="font-medium">{e.actorName}</span>
-                  <Badge tone={e.actorRole === "owner" ? "blue" : "brick"}>{e.actorRole === "owner" ? "Owner" : "Thekedar"}</Badge>
+                  <Badge tone={e.actorRole === "owner" ? "blue" : "brick"}>{e.actorRole === "owner" ? "Owner" : "Contractor"}</Badge>
                   <span>{e.action}</span>
                 </p>
                 {e.detail && <p className="mt-1 break-words text-sm text-muted">{e.detail}</p>}

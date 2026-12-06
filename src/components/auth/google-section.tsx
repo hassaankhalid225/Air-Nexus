@@ -3,7 +3,7 @@ import { GoogleButton } from "./google-button";
 
 const ERRORS: Record<string, string> = {
   google: "Google sign-in didn't finish. Please try again, or use email and password.",
-  thekedar: "That Google email belongs to a thekedar account. Thekedars sign in with the email and password their owner gave them.",
+  contractor: "That Google email belongs to a contractor account. Contractors sign in with the email and password their owner gave them.",
 };
 
 /** Google sign-in block for owners, with the divider. Renders nothing if Supabase isn't configured. */

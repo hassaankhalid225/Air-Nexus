@@ -24,7 +24,7 @@ export const users = pgTable("users", {
   passwordHash: text("password_hash"),
   role: roleEnum("role").notNull(),
   phone: text("phone"),
-  // Thekedar accounts are created by an owner, never by self sign-up.
+  // Contractor accounts are created by an owner, never by self sign-up.
   createdById: uuid("created_by_id").references((): AnyPgColumn => users.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
