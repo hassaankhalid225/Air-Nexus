@@ -116,8 +116,8 @@ export default async function ChangesPage({
                       <p className="text-sm">
                         {(c.amount ?? 0) < 0 ? "Approving takes " : "Approving adds "}
                         <span className="font-mono font-semibold">{c.category === "contractor_error" ? "Rs 0" : formatPKR(Math.abs(c.amount ?? 0))}</span>
-                        {(c.amount ?? 0) < 0 ? " off your bill" : " to your bill"
-                        {c.extraDays ? ` and ${c.extraDays} days to the schedule` : ""}.
+                        {(c.amount ?? 0) < 0 ? " off your bill" : " to your bill"}
+                        {c.extraDays ? `, plus ${c.extraDays} days on the schedule` : ""}.
                       </p>
                       <label htmlFor={`note-${c.id}`} className="sr-only">Note</label>
                       <input id={`note-${c.id}`} name="note" maxLength={300} placeholder="Note (required to reject)" className={inputClass} />
