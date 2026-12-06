@@ -6,7 +6,7 @@ import { formatPKR } from "@/lib/format";
 import { isSigned } from "@/lib/domain";
 import { Badge } from "@/components/ui/badge";
 
-export const metadata = { title: "Projects — Air-Nexus" };
+export const metadata = { title: "Projects — BudgetBrick" };
 
 export default async function ProjectsPage() {
   const user = await requireUser();

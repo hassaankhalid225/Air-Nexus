@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/ui/logo";
 import { LogOut } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { logout } from "@/app/(auth)/actions";
@@ -10,7 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="flex min-h-screen flex-col">
       <header className="no-print border-b border-line bg-card">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-          <Link href="/projects" className="font-mono text-sm font-semibold tracking-tight">AIR-NEXUS</Link>
+          <Link href="/projects" aria-label="BudgetBrick — your projects"><Logo markClassName="size-6" /></Link>
           <div className="flex items-center gap-3">
             <div className="hidden text-right sm:block">
               <p className="text-sm font-medium leading-tight">{user.name}</p>

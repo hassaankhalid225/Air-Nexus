@@ -5,8 +5,8 @@ import { login } from "../actions";
 import { FieldError, FormMessage, SubmitButton, inputClass, labelClass } from "@/components/ui/form";
 
 const DEMO = [
-  { label: "Owner — Ayesha Raza", email: "owner@airnexus.demo" },
-  { label: "Thekedar — Rashid Builders", email: "thekedar@airnexus.demo" },
+  { label: "Owner — Ayesha Raza", email: "owner@budgetbrick.demo" },
+  { label: "Thekedar — Rashid Builders", email: "thekedar@budgetbrick.demo" },
 ];
 
 export function LoginForm() {

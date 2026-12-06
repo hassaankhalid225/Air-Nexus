@@ -4,7 +4,7 @@ import { getProjectData, getProjectForUser } from "@/lib/projects";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 
-export const metadata = { title: "Audit trail — Air-Nexus" };
+export const metadata = { title: "Audit trail — BudgetBrick" };
 
 export default async function AuditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

@@ -34,7 +34,7 @@ export function FaultTags() {
             Every change says whose it is.
           </h2>
           <p className="mt-4 max-w-md leading-relaxed text-muted">
-            Most site arguments are not about the amount. They are about who caused it. Air-Nexus makes
+            Most site arguments are not about the amount. They are about who caused it. BudgetBrick makes
             that call when the change is raised, not three months later at settlement.
           </p>
         </div>

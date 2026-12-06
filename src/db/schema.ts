@@ -20,7 +20,8 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
+  // Null for owners who sign in with Google (via Supabase Auth); they have no password here.
+  passwordHash: text("password_hash"),
   role: roleEnum("role").notNull(),
   phone: text("phone"),
   // Thekedar accounts are created by an owner, never by self sign-up.

@@ -7,7 +7,7 @@ import { ActionForm } from "@/components/ui/action-form";
 import { SubmitButton, inputClass, labelClass } from "@/components/ui/form";
 import { Badge } from "@/components/ui/badge";
 
-export const metadata = { title: "Payments — Air-Nexus" };
+export const metadata = { title: "Payments — BudgetBrick" };
 
 const METHOD_LABEL = { bank: "Bank transfer", cash: "Cash", cheque: "Cheque" } as const;
 

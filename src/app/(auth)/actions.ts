@@ -12,7 +12,10 @@ export async function login(_prev: FormState, formData: FormData): Promise<FormS
   const parsed = loginSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { ok: false, fieldErrors: parsed.error.flatten().fieldErrors };
   const [user] = await db.select().from(users).where(eq(users.email, parsed.data.email));
-  if (!user || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
+  if (user && !user.passwordHash) {
+    return { ok: false, message: "This account signs in with Google — use “Continue with Google”." };
+  }
+  if (!user?.passwordHash || !(await bcrypt.compare(parsed.data.password, user.passwordHash))) {
     return { ok: false, message: "Email or password is wrong." };
   }
   await createSession(user.id);

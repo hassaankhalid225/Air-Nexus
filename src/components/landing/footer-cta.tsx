@@ -20,7 +20,7 @@ export function FooterCta() {
             Start a project <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
         </div>
-        <p className="mt-10 font-mono text-xs text-muted">Air-Nexus · Built for owners and thekedars in Pakistan</p>
+        <p className="mt-10 font-mono text-xs text-muted">BudgetBrick · Built for owners and thekedars in Pakistan</p>
       </div>
     </footer>
   );

@@ -15,7 +15,7 @@ export function Hero() {
             <span className="text-brick">Who pays?</span>
           </h1>
           <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted">
-            Air-Nexus puts the owner and the thekedar on one signed baseline. Every change gets a price,
+            BudgetBrick puts the owner and the thekedar on one signed baseline. Every change gets a price,
             a reason and two approvals before a single brick moves, so the final bill is never a surprise.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">

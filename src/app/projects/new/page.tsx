@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/auth/session";
 import { listContractorsForOwner } from "@/lib/projects";
 import { NewProjectForm } from "./new-project-form";
 
-export const metadata = { title: "New project — Air-Nexus" };
+export const metadata = { title: "New project — BudgetBrick" };
 
 export default async function NewProjectPage() {
   const user = await requireUser();

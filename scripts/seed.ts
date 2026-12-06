@@ -32,14 +32,14 @@ async function main() {
   const [owner, owner2] = await db
     .insert(s.users)
     .values([
-      { name: "Ayesha Raza", email: "owner@airnexus.demo", passwordHash, role: "owner", phone: "0300 1234567" },
-      { name: "Bilal Ahmed", email: "bilal@airnexus.demo", passwordHash, role: "owner", phone: "0333 1112223" },
+      { name: "Ayesha Raza", email: "owner@budgetbrick.demo", passwordHash, role: "owner", phone: "0300 1234567" },
+      { name: "Bilal Ahmed", email: "bilal@budgetbrick.demo", passwordHash, role: "owner", phone: "0333 1112223" },
     ])
     .returning();
   // Thekedars never sign up themselves: the owner creates their login.
   const [contractor] = await db
     .insert(s.users)
-    .values({ name: "Rashid Mehmood (Rashid Builders)", email: "thekedar@airnexus.demo", passwordHash, role: "contractor", phone: "0321 7654321", createdById: owner.id })
+    .values({ name: "Rashid Mehmood (Rashid Builders)", email: "thekedar@budgetbrick.demo", passwordHash, role: "contractor", phone: "0321 7654321", createdById: owner.id })
     .returning();
 
   const [house] = await db

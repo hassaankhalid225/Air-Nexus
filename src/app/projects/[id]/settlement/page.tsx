@@ -4,7 +4,7 @@ import { CATEGORY_LABEL, CHANGE_STATUS_LABEL, MILESTONE_STATUS_LABEL } from "@/l
 import { formatDate, formatPKR, formatSignedPKR } from "@/lib/format";
 import { PrintButton } from "./print-button";
 
-export const metadata = { title: "Final settlement — Air-Nexus" };
+export const metadata = { title: "Final settlement — BudgetBrick" };
 
 const METHOD_LABEL = { bank: "Bank transfer", cash: "Cash", cheque: "Cheque" } as const;
 const th = "border-b border-ink/30 py-2 pr-3 text-left text-xs font-medium uppercase tracking-wide text-muted";

@@ -6,10 +6,10 @@ application code**. The app is built on the day, from scratch, in a separate pub
 
 Team: Hassaan Khalid, Usman Shoukat, Yumna Aziz, Hamna — University of Sargodha.
 
-## THIS REPO: Air-Nexus (competition app, public, `main` only)
+## THIS REPO: BudgetBrick (competition app, public, `main` only)
 
 This folder IS the competition app repo (Next.js at the repo root — wherever the toolkit says
-`./app/`, read "this repo root"). Product: **Air-Nexus** — dispute-proof construction contracts
+`./app/`, read "this repo root"). Product: **BudgetBrick** — dispute-proof construction contracts
 between an Owner and a Thekedar (contractor): milestones, dual-lock change orders with fault
 tags, photo proof + verification, and a live ledger (Net payable = Baseline + Approved additions −
 Deductions − Paid). Spec: `docs/SPEC.md`.

@@ -6,7 +6,7 @@ const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Air-Nexus — every change on site, agreed in writing",
+  title: "BudgetBrick — every change on site, agreed in writing",
   description:
     "Owner and thekedar share one ledger: milestones, signed change orders, photo proof and a running bill nobody can argue with.",
 };

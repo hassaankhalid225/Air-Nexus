@@ -1,4 +1,4 @@
-# Air-Nexus — Live Demo Script (6:30 target, 7:00 hard stop)
+# BudgetBrick — Live Demo Script (6:30 target, 7:00 hard stop)
 
 No slides. Live URL only: **https://air-nexus.vercel.app**
 
@@ -37,7 +37,7 @@ Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs
 
 ### 0:00–0:20 — Hook (Hassaan, no clicks; landing page on screen)
 
-> "DHA Islamabad. Ayesha asks her thekedar to move the kitchen wall two feet. He says *'Ho jaye ga, baji.'* No price, no paper. At the final bill there are lakhs of 'extras'. She says the wall was his mistake; he says it was her idea. **The wall moved — who pays?** Today that's settled by a diary, a WhatsApp voice note and a fight. Air-Nexus settles it *before* the brick is laid."
+> "DHA Islamabad. Ayesha asks her thekedar to move the kitchen wall two feet. He says *'Ho jaye ga, baji.'* No price, no paper. At the final bill there are lakhs of 'extras'. She says the wall was his mistake; he says it was her idea. **The wall moved — who pays?** Today that's settled by a diary, a WhatsApp voice note and a fight. BudgetBrick settles it *before* the brick is laid."
 
 ### 0:20–0:45 — Landing → Projects (Usman drives Left)
 
@@ -111,7 +111,7 @@ Under it: "Rs 500,000 paid, awaiting thekedar's confirmation". Contract total Rs
 
 ### 6:25–6:40 — Close (Hassaan)
 
-> "Every change priced before it's built, every payment confirmed by the person who received it, every step on a record nobody can rewrite. Air-Nexus — so the wall can move without the friendship breaking. Live at air-nexus.vercel.app, code public on GitHub."
+> "Every change priced before it's built, every payment confirmed by the person who received it, every step on a record nobody can rewrite. BudgetBrick — so the wall can move without the friendship breaking. Live at air-nexus.vercel.app, code public on GitHub."
 
 **Cut order if running long:** dark mode → contractor-error approval click → proof re-upload → landing scroll.
 **Spare beat if running short:** Right window → *Ahmed Corner Shop* (*Awaiting signatures*, owner signed) → **Sign baseline (Rs 1,500,000)** → "Both parties signed — work is unlocked."
