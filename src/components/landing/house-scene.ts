@@ -188,7 +188,7 @@ export class HouseScene {
   private width = 1;
   private height = 1;
 
-  constructor(private canvas: HTMLCanvasElement, private options: { reducedMotion: boolean }) {
+  constructor(private canvas: HTMLCanvasElement, private options: { reducedMotion: boolean; framing?: "hero" | "panel" }) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -250,11 +250,12 @@ export class HouseScene {
     this.height = Math.max(1, rect.height);
     this.renderer.setSize(this.width, this.height, false);
     this.camera.aspect = this.width / this.height;
-    // Desktop: push the house into the right-hand side so the headline has room.
-    // Phones: centre it and drop it below the copy.
+    // Hero on desktop: push the house right so the headline has room; on phones drop it below the copy.
+    // Panel (e.g. the sign-in side panel): centred, nudged up to leave room for the caption.
+    const panel = this.options.framing === "panel";
     const wide = this.width >= 900;
-    const offsetX = wide ? -this.width * 0.2 : 0;
-    const offsetY = wide ? 0 : -this.height * 0.2;
+    const offsetX = panel || !wide ? 0 : -this.width * 0.2;
+    const offsetY = panel ? this.height * 0.06 : wide ? 0 : -this.height * 0.2;
     this.camera.setViewOffset(this.width, this.height, offsetX, offsetY, this.width, this.height);
     this.camera.updateProjectionMatrix();
     if (!this.running) this.renderOnce();
@@ -328,6 +329,7 @@ export class HouseScene {
 
   /** Narrow portrait screens need the camera further back to fit the house's width. */
   private narrowZoom() {
+    if (this.options.framing === "panel") return Math.min(2.2, Math.max(1.05, 1.3 / this.camera.aspect));
     if (this.width >= 900) return 1;
     return Math.min(2.2, Math.max(1.3, 0.95 / this.camera.aspect));
   }
