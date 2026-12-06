@@ -170,7 +170,7 @@ export class HouseScene {
   private porchLights: THREE.PointLight[] = [];
   private glowMaterial = new THREE.MeshStandardMaterial({ color: "#3a3226", emissive: "#ffb766", emissiveIntensity: 0 });
   private windowMaterial: THREE.MeshPhysicalMaterial;
-  private fog = new THREE.Fog("#e9cfa8", 38, 95);
+  private fog = new THREE.Fog("#e4d1b3", 38, 95);
   private blueprintMaterial = new THREE.LineBasicMaterial({ color: "#1f3d7a", transparent: true, opacity: 0.8 });
   private animated: Animated[] = [];
   private disposables: { dispose: () => void }[] = [];
@@ -228,7 +228,7 @@ export class HouseScene {
 
   setDark(dark: boolean) {
     this.dark = dark;
-    this.fog.color.set(dark ? "#232536" : "#e9cfa8");
+    this.fog.color.set(dark ? "#232536" : "#e4d1b3");
     this.blueprintMaterial.color.set(dark ? "#8fb0f0" : "#1f3d7a");
     if (!this.running) this.renderOnce();
   }

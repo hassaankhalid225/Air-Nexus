@@ -2,15 +2,15 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* BudgetBrick: a site ledger. Paper, ink, blueprint lines, one brick accent for money that moves. */
+/* BudgetBrick: a site ledger. Paper, ink, blueprint lines, one brown accent for money that moves. */
 :root {
   --paper: #f5f2ea;
   --card: #fffdf8;
   --ink: #1d1b17;
   --muted: #6b655a;
   --line: #ddd6c6;
-  --brick: #b4441c;
-  --brick-soft: #f6e3d9;
+  --brick: #7b4a2b;
+  --brick-soft: #efe2d4;
   --blueprint: #1f3d7a;
   --blueprint-soft: #e3e9f5;
   --ok: #2f6b3a;
@@ -20,9 +20,9 @@
   --bad: #a3271f;
   --bad-soft: #f7dedb;
   /* Golden-hour sky behind the 3D build on the landing page. */
-  --sky-top: #f2dfc0;
-  --sky-mid: #eed0a6;
-  --sky-low: #e9cfa8;
+  --sky-top: #f1e6d4;
+  --sky-mid: #e8d6bb;
+  --sky-low: #e4d1b3;
 }
 
 html.dark {
@@ -31,8 +31,8 @@ html.dark {
   --ink: #f1ede3;
   --muted: #a69f90;
   --line: #36322a;
-  --brick: #e0703f;
-  --brick-soft: #3a2218;
+  --brick: #c4946a;
+  --brick-soft: #34271d;
   --blueprint: #8fb0f0;
   --blueprint-soft: #1c2840;
   --ok: #7cc48a;
