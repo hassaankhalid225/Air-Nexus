@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -40,6 +41,7 @@ export async function listProjects(user: SessionUser) {
 }
 
 /** Loads a project only if the user is its owner or contractor — otherwise a 404 (no data leak). */
+// Not cached: server actions read this before a write (e.g. signing), and the re-render must see the new row.
 export async function getProjectForUser(projectId: string, user: SessionUser) {
   if (!/^[0-9a-f-]{36}$/i.test(projectId)) notFound();
   const [row] = await db
@@ -52,7 +54,7 @@ export async function getProjectForUser(projectId: string, user: SessionUser) {
   return row;
 }
 
-export async function getProjectData(projectId: string) {
+export const getProjectData = cache(async (projectId: string) => {
   const [ms, cos, pays, events] = await Promise.all([
     db.select().from(milestones).where(eq(milestones.projectId, projectId)).orderBy(asc(milestones.position)),
     db.select().from(changeOrders).where(eq(changeOrders.projectId, projectId)).orderBy(desc(changeOrders.number)),
@@ -60,7 +62,7 @@ export async function getProjectData(projectId: string) {
     db.select().from(auditEvents).where(eq(auditEvents.projectId, projectId)).orderBy(desc(auditEvents.createdAt)),
   ]);
   return { milestones: ms, changeOrders: cos, payments: pays, events, ledger: computeLedger(ms, cos, pays) };
-}
+});
 
 /** Thekedars this owner created, plus any already working on the owner's projects. Never everyone's. */
 export async function listContractorsForOwner(ownerId: string) {

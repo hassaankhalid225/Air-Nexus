@@ -7,6 +7,9 @@ import * as s from "../src/db/schema";
 config({ path: ".env.local" });
 
 const DAY = 86_400_000;
+// Fixed ids so links to the demo projects keep working after a reseed.
+const RAZA_HOUSE_ID = "5eed0000-0000-4000-8000-000000000001";
+const AHMED_SHOP_ID = "5eed0000-0000-4000-8000-000000000002";
 const ago = (days: number, hours = 0) => new Date(Date.now() - days * DAY - hours * 3_600_000);
 
 // A clearly-labelled sample site photo (SVG), so the demo never shows a broken image.
@@ -26,25 +29,29 @@ async function main() {
   await db.delete(s.changeOrders);
   await db.delete(s.milestones);
   await db.delete(s.projects);
-  await db.delete(s.users);
-
+  // Demo users are upserted by email, never deleted: their ids stay the same, so a reseed
+  // does not sign out anyone who is already logged in (judges, teammates, the demo laptop).
   const passwordHash = await bcrypt.hash("demo1234", 10);
-  const [owner, owner2] = await db
-    .insert(s.users)
-    .values([
-      { name: "Ayesha Raza", email: "owner@budgetbrick.demo", passwordHash, role: "owner", phone: "0300 1234567" },
-      { name: "Bilal Ahmed", email: "bilal@budgetbrick.demo", passwordHash, role: "owner", phone: "0333 1112223" },
-    ])
-    .returning();
+  const upsertUser = async (values: typeof s.users.$inferInsert) => {
+    const [row] = await db
+      .insert(s.users)
+      .values(values)
+      .onConflictDoUpdate({
+        target: s.users.email,
+        set: { name: values.name, role: values.role, phone: values.phone, passwordHash: values.passwordHash, createdById: values.createdById ?? null },
+      })
+      .returning();
+    return row;
+  };
+  const owner = await upsertUser({ name: "Ayesha Raza", email: "owner@budgetbrick.demo", passwordHash, role: "owner", phone: "0300 1234567" });
+  const owner2 = await upsertUser({ name: "Bilal Ahmed", email: "bilal@budgetbrick.demo", passwordHash, role: "owner", phone: "0333 1112223" });
   // Thekedars never sign up themselves: the owner creates their login.
-  const [contractor] = await db
-    .insert(s.users)
-    .values({ name: "Rashid Mehmood (Rashid Builders)", email: "thekedar@budgetbrick.demo", passwordHash, role: "contractor", phone: "0321 7654321", createdById: owner.id })
-    .returning();
+  const contractor = await upsertUser({ name: "Rashid Mehmood (Rashid Builders)", email: "thekedar@budgetbrick.demo", passwordHash, role: "contractor", phone: "0321 7654321", createdById: owner.id });
 
   const [house] = await db
     .insert(s.projects)
     .values({
+      id: RAZA_HOUSE_ID,
       title: "Raza House",
       location: "Street 14, DHA Phase 2, Islamabad",
       plotSize: "10 marla",
@@ -115,7 +122,7 @@ async function main() {
   // A second, brand-new project so the "sign the baseline" step can be demoed live.
   const [shop] = await db
     .insert(s.projects)
-    .values({ title: "Ahmed Corner Shop", location: "Satellite Town, Sargodha", plotSize: "5 marla", ownerId: owner2.id, contractorId: contractor.id, ownerSignedAt: ago(0, 1) })
+    .values({ id: AHMED_SHOP_ID, title: "Ahmed Corner Shop", location: "Satellite Town, Sargodha", plotSize: "5 marla", ownerId: owner2.id, contractorId: contractor.id, ownerSignedAt: ago(0, 1) })
     .returning();
   await db.insert(s.milestones).values([
     { projectId: shop.id, position: 1, title: "Foundation", amount: 400_000 },
