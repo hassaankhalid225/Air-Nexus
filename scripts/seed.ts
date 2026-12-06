@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
 import bcrypt from "bcryptjs";
+import { inArray } from "drizzle-orm";
 import * as s from "../src/db/schema";
 
 config({ path: ".env.local" });
@@ -24,11 +25,6 @@ async function main() {
   const sql = postgres(url, { max: 1, prepare: false });
   const db = drizzle(sql, { schema: s });
 
-  await db.delete(s.auditEvents);
-  await db.delete(s.payments);
-  await db.delete(s.changeOrders);
-  await db.delete(s.milestones);
-  await db.delete(s.projects);
   // Demo users are upserted by email, never deleted: their ids stay the same, so a reseed
   // does not sign out anyone who is already logged in (judges, teammates, the demo laptop).
   const passwordHash = await bcrypt.hash("demo1234", 10);
@@ -47,6 +43,11 @@ async function main() {
   const owner2 = await upsertUser({ name: "Bilal Ahmed", email: "bilal@budgetbrick.demo", passwordHash, role: "owner", phone: "0333 1112223" });
   // Thekedars never sign up themselves: the owner creates their login.
   const contractor = await upsertUser({ name: "Rashid Mehmood (Rashid Builders)", email: "thekedar@budgetbrick.demo", passwordHash, role: "contractor", phone: "0321 7654321", createdById: owner.id });
+
+  // Reset ONLY the demo owners' projects. Projects created by real accounts are never touched,
+  // so reseeding after a schema change can't wipe anyone's data. Milestones, change orders,
+  // payments and audit events go with their project (ON DELETE CASCADE).
+  await db.delete(s.projects).where(inArray(s.projects.ownerId, [owner.id, owner2.id]));
 
   const [house] = await db
     .insert(s.projects)
