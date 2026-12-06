@@ -1,44 +1,86 @@
 import "server-only";
 import type { SessionUser } from "@/lib/auth/session";
-import { CHANGE_STATUS_LABEL, MILESTONE_STATUS_LABEL } from "@/lib/domain";
+import { CHANGE_STATUS_LABEL, MILESTONE_STATUS_LABEL, isSigned } from "@/lib/domain";
 import { formatDate, formatPKR, formatSignedPKR } from "@/lib/format";
 import { waitingOn, type AssistantProject } from "./context";
 
 /*
- * Answers the common questions straight from the ledger, without a language model.
+ * Answers questions straight from the ledger, without a language model.
  * Used when Grok is unavailable, so the assistant still gives real, correct numbers.
- * Understands English and Roman Urdu keywords.
+ * Understands English and Roman Urdu. Every answer has the same shape:
+ *   **Project — Topic**, a few bullets, then where to act in the app.
  */
 
-const TOPICS = [
-  { key: "waiting", words: ["waiting", "pending on me", "my turn", "todo", "to do", "what should i", "kya karna", "mera kaam", "action"] },
-  { key: "total", words: ["total", "price", "cost", "kul", "kitny", "kitni", "kitna", "contract", "qeemat", "keemat", "budget"] },
-  { key: "payable", words: ["payable", "owe", "balance", "due", "remaining", "baqaya", "dena", "net", "bill", "paise", "pesy", "pese", "rupay"] },
-  { key: "payments", words: ["payment", "paid", "paise diye", "cash", "cheque", "bank", "receive", "method", "pay"] },
-  { key: "changes", words: ["change", "co-", "extra", "tabdeeli", "quote", "approve", "reject"] },
-  { key: "milestones", words: ["milestone", "progress", "stage", "foundation", "plaster", "finishing", "structure", "proof", "kaam kahan", "verify"] },
-  { key: "summary", words: ["project", "house", "ghar", "summary", "status", "overview", "report", "hal", "update", "detail", "salam", "salaam", "hello", "hi ", "help"] },
-] as const;
+type Intent =
+  | "greeting"
+  | "projects"
+  | "remaining"
+  | "waiting"
+  | "payable"
+  | "total"
+  | "payments"
+  | "changes"
+  | "milestones"
+  | "summary";
 
-const OFF_TOPIC =
-  "I can only answer questions about your BudgetBrick projects: the bill, milestones, change orders and payments. Main sirf aapke project ke data ke baare mein jawab de sakta hoon.";
+// strong words score 1, weak words 0.5, phrases 1.5. On a tie the earlier intent wins.
+const INTENTS: { key: Intent; strong: string[]; weak?: string[]; phrases?: string[] }[] = [
+  { key: "greeting", strong: ["salam", "salaam", "aoa", "hello", "hi", "hey", "assalam"] },
+  { key: "projects", strong: ["projects", "running", "active", "chal", "chalu", "chalta", "konsa", "kaunsa", "list", "saray", "sare"], weak: ["which", "kaun", "all", "project"] },
+  { key: "remaining", strong: ["rhta", "rehta", "rahta", "rehti", "rhti", "baqi", "baki", "left", "complete", "completed", "khatam", "mukammal", "finish", "finished", "done"], weak: ["kam", "kaam", "work", "remaining"] },
+  { key: "waiting", strong: ["todo", "turn", "karna", "krna", "action", "waiting"], phrases: ["mera kaam", "mera kam", "my turn", "to do", "what should i", "kya karna", "kya krna", "pending on me"] },
+  { key: "payable", strong: ["payable", "owe", "balance", "due", "baqaya", "bakaya", "dena", "dene", "net", "bill"], weak: ["kitna", "kitne", "kitny", "kitni", "remaining", "paise", "pesy", "pese", "rupay"] },
+  { key: "total", strong: ["total", "price", "cost", "kul", "contract", "qeemat", "keemat", "budget"], weak: ["kitna", "kitny", "kitni"] },
+  { key: "payments", strong: ["payment", "payments", "paid", "cash", "cheque", "bank", "receive", "received", "mili", "mile", "transfer", "dispute", "disputed", "withdraw", "withdrawn"], weak: ["pay"] },
+  { key: "changes", strong: ["change", "changes", "co", "extra", "tabdeeli", "quote", "quoted", "approve", "approved", "reject", "rejected"] },
+  { key: "milestones", strong: ["milestone", "milestones", "progress", "stage", "foundation", "plaster", "finishing", "structure", "proof", "verify", "verified"] },
+  { key: "summary", strong: ["summary", "status", "overview", "report", "hal", "update", "detail", "details", "batao", "bataen"], weak: ["house", "ghar", "project"] },
+];
 
-function pickTopic(question: string) {
-  const q = ` ${question.toLowerCase()} `;
-  return TOPICS.find((t) => t.words.some((w) => q.includes(w)))?.key ?? null;
+const tokenize = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+function detectIntent(question: string): Intent | null {
+  const tokens = tokenize(question);
+  const padded = ` ${tokens.join(" ")} `;
+  const words = new Set(tokens);
+  let best: { key: Intent; score: number } | null = null;
+  for (const intent of INTENTS) {
+    let score = 0;
+    intent.strong.forEach((w) => {
+      if (words.has(w)) score += 1;
+    });
+    intent.weak?.forEach((w) => {
+      if (words.has(w)) score += 0.5;
+    });
+    intent.phrases?.forEach((p) => {
+      if (padded.includes(` ${p} `)) score += 1.5;
+    });
+    if (score > 0 && (!best || score > best.score)) best = { key: intent.key, score };
+  }
+  return best?.key ?? null;
 }
 
-const STOP_WORDS = new Set(["the", "to", "ka", "ki", "ke", "ko", "jo", "wo", "hain", "hai", "h", "ma", "mein", "me", "is", "a", "of", "and", "my", "mery", "mere", "mera", "kya", "gye", "gaye", "ho", "add", "change", "order"]);
+const STOP_WORDS = new Set(["the", "to", "ka", "ki", "ke", "ko", "jo", "wo", "hain", "hai", "h", "ma", "mein", "me", "is", "a", "of", "and", "my", "mery", "mere", "mera", "kya", "gye", "gaye", "ho", "add", "change", "order", "project", "house", "no"]);
+const meaningful = (text: string) => tokenize(text).filter((w) => w.length > 1 && !STOP_WORDS.has(w));
+
+/** A project named in the question ("house 12 ka bill"), else the one on screen. */
+function pickProject(projects: AssistantProject[], question: string) {
+  const words = new Set(tokenize(question));
+  const named = projects.find((p) => {
+    const title = tokenize(p.project.title);
+    return title.length > 0 && title.every((w) => words.has(w));
+  });
+  return named ?? projects[0];
+}
 
 /** Finds a change order the question is about, by "CO-3" or by words from its title. */
-function findChangeOrder(p: AssistantProject, question: string) {
-  const q = question.toLowerCase();
-  const byNumber = q.match(/co-?\s*(\d+)/);
+function findChangeOrders(p: AssistantProject, question: string) {
+  const byNumber = question.toLowerCase().match(/\bco-?\s*(\d+)/);
   if (byNumber) return p.changeOrders.filter((c) => c.number === Number(byNumber[1]));
-  const words = new Set(q.split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP_WORDS.has(w)));
+  const words = new Set(meaningful(question));
   const scored = p.changeOrders
     .map((c) => {
-      const titleWords = c.title.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1 && !STOP_WORDS.has(w));
+      const titleWords = meaningful(c.title);
       const hits = titleWords.filter((w) => words.has(w)).length;
       return { c, hits, score: titleWords.length ? hits / titleWords.length : 0 };
     })
@@ -47,61 +89,176 @@ function findChangeOrder(p: AssistantProject, question: string) {
   return scored.filter((x) => x.hits === best).map((x) => x.c);
 }
 
-function describeChangeInBill(c: AssistantProject["changeOrders"][number]) {
+type Change = AssistantProject["changeOrders"][number];
+type Pay = AssistantProject["payments"][number];
+
+const WORK_LABEL: Record<Change["workStatus"], string> = {
+  not_started: "work not started",
+  submitted: "work done, waiting for owner to verify",
+  revision: "owner asked for a fix",
+  verified: "work verified",
+};
+
+function paymentState(pay: Pay) {
+  if (pay.withdrawnAt) return "withdrawn by owner, not counted";
+  if (pay.confirmedAt) return `confirmed ${formatDate(pay.confirmedAt)}`;
+  if (pay.disputedAt) return `**disputed** by contractor: ${pay.disputeNote ?? "no reason given"}`;
+  return "awaiting contractor confirmation";
+}
+
+function projectStage(p: AssistantProject) {
+  if (!isSigned(p.project)) return "waiting for both signatures";
+  const verified = p.milestones.filter((m) => m.status === "verified").length;
+  if (p.milestones.length > 0 && verified === p.milestones.length) return "all milestones verified";
+  if (p.milestones.every((m) => m.status === "pending")) return "not started";
+  return "in progress";
+}
+
+const block = (title: string, lines: string[], next?: string) =>
+  [`**${title}**`, ...lines.map((l) => `- ${l}`), ...(next ? [next] : [])].join("\n");
+
+const OFF_TOPIC = block(
+  "I can only help with your BudgetBrick projects",
+  ["Bill and net payable", "Milestones and remaining work", "Change orders", "Payments and disputes"],
+  'Main sirf aapke project ke data ke baare mein jawab de sakta hoon. Try: "Kitna baqaya hai?"',
+);
+
+function describeChange(c: Change) {
   const amount = c.amount === null ? "not priced yet" : formatSignedPKR(c.amount);
-  const verdict =
+  const inBill =
     c.status === "approved"
-      ? `**included in the bill** (${amount})`
+      ? `**included in the bill** (${amount}), ${WORK_LABEL[c.workStatus]}`
       : c.status === "rejected"
-        ? `**not in the bill**: it was rejected${c.decisionNote ? ` (${c.decisionNote})` : ""}`
+        ? `**not in the bill**, rejected${c.decisionNote ? `: ${c.decisionNote}` : ""}`
         : c.status === "quoted"
           ? `**not in the bill yet**: quoted ${amount}, waiting for the owner's approval`
           : "**not in the bill yet**: waiting for the contractor's quote";
-  return `- CO-${c.number} "${c.title}": ${verdict}`;
+  return `CO-${c.number} "${c.title}": ${inBill}`;
+}
+
+function remainingWork(p: AssistantProject) {
+  const l = p.ledger;
+  const name = p.project.title;
+  const openMilestones = [...p.milestones].sort((a, b) => a.position - b.position).filter((m) => m.status !== "verified");
+  const openChangeWork = p.changeOrders.filter((c) => c.status === "approved" && c.workStatus !== "verified");
+  const waitingChanges = p.changeOrders.filter((c) => c.status === "requested" || c.status === "quoted");
+  if (!openMilestones.length && !openChangeWork.length && !waitingChanges.length) {
+    return block(`${name} — remaining work`, ["All milestones and approved changes are verified. Nothing is left to build."], `Still payable: ${formatPKR(l.netPayable)}. See the **Settlement** tab.`);
+  }
+  return block(
+    `${name} — remaining work`,
+    [
+      ...openMilestones.map((m) => `${m.title}: ${MILESTONE_STATUS_LABEL[m.status]} (${formatPKR(m.amount)})`),
+      ...openChangeWork.map((c) => `CO-${c.number} ${c.title}: ${WORK_LABEL[c.workStatus]}`),
+      ...waitingChanges.map((c) => `CO-${c.number} ${c.title}: ${CHANGE_STATUS_LABEL[c.status]}`),
+    ],
+    `${p.milestones.length - openMilestones.length} of ${p.milestones.length} milestones verified · still payable ${formatPKR(l.netPayable)}.`,
+  );
 }
 
 export function answerFromLedger(user: SessionUser, projects: AssistantProject[], question: string) {
   if (projects.length === 0) {
     return user.role === "owner"
-      ? "You don't have any projects yet. Start one from **New project** and I can track its ledger for you."
-      : "You haven't been added to a project yet. Once an owner adds you, I can show its milestones and payments.";
+      ? block("No projects yet", ["Start one from **New project** and I will track its ledger."])
+      : block("No projects yet", ["Once an owner adds you to a project, I can show its milestones and payments."]);
   }
-  const p = projects[0];
+
+  const p = pickProject(projects, question);
   const l = p.ledger;
-  const head = `**${p.project.title}**`;
+  const name = p.project.title;
+  const intent = detectIntent(question);
 
-  const topic = pickTopic(question);
-  const matchedChanges = findChangeOrder(p, question);
-  if (matchedChanges.length) {
-    return `${head}:\n${matchedChanges.map(describeChangeInBill).join("\n")}\nApproved changes total +${formatPKR(l.additions)}; contract total is now ${formatPKR(l.contractTotal)}.`;
+  // A specific change order beats a generic topic ("CO-4 bill mein hai?").
+  const changes = intent === "projects" || intent === "greeting" ? [] : findChangeOrders(p, question);
+  if (changes.length) {
+    return block(`${name} — change order`, changes.map(describeChange), `Contract total now ${formatPKR(l.contractTotal)} (approved changes +${formatPKR(l.additions)}).`);
   }
-  if (!topic) return OFF_TOPIC;
 
-  switch (topic) {
+  switch (intent) {
+    case "greeting":
+      return block(
+        `Salaam ${user.name.split(" ")[0]}`,
+        [`${projects.length} project${projects.length === 1 ? "" : "s"} on your account`, "Ask about the bill, remaining work, change orders or payments"],
+        'e.g. "Kitna baqaya hai?" or "Kaam kitna rehta hai?"',
+      );
+
+    case "projects":
+      return block(
+        `Your projects (${projects.length})`,
+        projects.map((x) => {
+          const done = x.milestones.filter((m) => m.status === "verified").length;
+          return `**${x.project.title}**, ${x.project.location}: ${projectStage(x)}, ${done}/${x.milestones.length} milestones verified, net payable ${formatPKR(x.ledger.netPayable)}`;
+        }),
+        projects.length > 1 ? "Open a project to ask about it in detail." : undefined,
+      );
+
+    case "remaining":
+      return remainingWork(p);
+
     case "waiting": {
       const items = waitingOn(user, p);
-      return items.length
-        ? `${head}: waiting on you —\n${items.map((i) => `- ${i}`).join("\n")}`
-        : `${head}: nothing is waiting on you right now.`;
+      return block(`${name} — waiting on you`, items.length ? items : ["Nothing needs your action right now."]);
     }
+
     case "total":
-      return `${head}: total contract price is **${formatPKR(l.contractTotal)}** (baseline ${formatPKR(l.baseline)} + approved changes ${formatPKR(l.additions)} − deductions ${formatPKR(l.deductions)}).
-Paid and confirmed so far ${formatPKR(l.paidConfirmed)}, so **${formatPKR(l.netPayable)}** is still payable.`;
+      return block(
+        `${name} — total price`,
+        [
+          `Baseline contract: ${formatPKR(l.baseline)}`,
+          `Approved changes: +${formatPKR(l.additions)}`,
+          `Deductions: −${formatPKR(l.deductions)}`,
+          `**Contract total: ${formatPKR(l.contractTotal)}**`,
+        ],
+        `Paid and confirmed ${formatPKR(l.paidConfirmed)}, so ${formatPKR(l.netPayable)} is still payable.`,
+      );
+
     case "payable":
-      return `${head}: net payable is **${formatPKR(l.netPayable)}**.\n- Baseline ${formatPKR(l.baseline)}\n- Approved additions +${formatPKR(l.additions)}\n- Deductions −${formatPKR(l.deductions)}\n- Paid and confirmed −${formatPKR(l.paidConfirmed)}${l.paidUnconfirmed ? `\n- A further ${formatPKR(l.paidUnconfirmed)} is paid but not yet confirmed by the contractor.` : ""}`;
-    case "changes":
-      return p.changeOrders.length
-        ? `${head} change orders:\n${[...p.changeOrders].sort((a, b) => a.number - b.number).map((c) => `- CO-${c.number} ${c.title}: ${CHANGE_STATUS_LABEL[c.status]}, ${c.amount === null ? "not priced yet" : formatSignedPKR(c.amount)}`).join("\n")}`
-        : `${head} has no change orders yet.`;
-    case "milestones":
-      return `${head} milestones:\n${[...p.milestones].sort((a, b) => a.position - b.position).map((m) => `- ${m.title}: ${MILESTONE_STATUS_LABEL[m.status]} (${formatPKR(m.amount)})`).join("\n")}`;
+      return block(`${name} — still payable`, [
+        `Contract total: ${formatPKR(l.contractTotal)}`,
+        `Paid and confirmed: −${formatPKR(l.paidConfirmed)}`,
+        `**Net payable: ${formatPKR(l.netPayable)}**`,
+        ...(l.paidUnconfirmed ? [`${formatPKR(l.paidUnconfirmed)} sent but not yet confirmed by the contractor`] : []),
+        ...(l.paidDisputed ? [`${formatPKR(l.paidDisputed)} disputed: contractor says not received`] : []),
+      ]);
+
     case "payments":
-      return p.payments.length
-        ? `${head} payments (recorded on the Payments tab, by bank, cash or cheque):\n${p.payments.map((pay) => `- ${formatPKR(pay.amount)} by ${pay.method} on ${formatDate(pay.paidOn)} — ${pay.withdrawnAt ? "withdrawn by owner, not counted" : pay.confirmedAt ? "confirmed" : pay.disputedAt ? `disputed by contractor: ${pay.disputeNote ?? "no reason given"}` : "awaiting confirmation"}`).join("\n")}`
-        : `${head} has no payments recorded yet. The owner records them on the Payments tab (bank, cash or cheque) and the contractor confirms receipt.`;
-    default: {
-      const verified = p.milestones.filter((m) => m.status === "verified").length;
-      return `${head}: ${verified} of ${p.milestones.length} milestones verified, contract total ${formatPKR(l.contractTotal)}, net payable **${formatPKR(l.netPayable)}**, ${l.pendingChanges} open change order${l.pendingChanges === 1 ? "" : "s"}.${projects.length > 1 ? `\nYou have ${projects.length} projects; open one to ask about it specifically.` : ""}`;
+      return block(
+        `${name} — payments`,
+        p.payments.length
+          ? p.payments.map((pay) => `${formatPKR(pay.amount)} by ${pay.method} on ${formatDate(pay.paidOn)}: ${paymentState(pay)}`)
+          : ["No payments recorded yet."],
+        "Payments are sent and confirmed on the **Payments** tab. If money didn't arrive, the contractor taps **Not received?** there with a reason.",
+      );
+
+    case "changes":
+      return block(
+        `${name} — change orders`,
+        p.changeOrders.length
+          ? [...p.changeOrders]
+              .sort((a, b) => a.number - b.number)
+              .map((c) => `CO-${c.number} ${c.title}: ${CHANGE_STATUS_LABEL[c.status]}, ${c.amount === null ? "not priced yet" : formatSignedPKR(c.amount)}`)
+          : ["No change orders yet."],
+        `Approved changes add +${formatPKR(l.additions)} to the bill.`,
+      );
+
+    case "milestones":
+      return block(
+        `${name} — milestones`,
+        [...p.milestones].sort((a, b) => a.position - b.position).map((m) => `${m.position}. ${m.title}: ${MILESTONE_STATUS_LABEL[m.status]} (${formatPKR(m.amount)})`),
+      );
+
+    case "summary": {
+      const done = p.milestones.filter((m) => m.status === "verified").length;
+      return block(`${name} — summary`, [
+        `Stage: ${projectStage(p)}`,
+        `Milestones verified: ${done} of ${p.milestones.length}`,
+        `Contract total: ${formatPKR(l.contractTotal)}`,
+        `**Net payable: ${formatPKR(l.netPayable)}**`,
+        `Open change orders: ${l.pendingChanges}`,
+      ]);
     }
+
+    default:
+      return OFF_TOPIC;
   }
 }
