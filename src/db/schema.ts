@@ -1,0 +1,119 @@
+import { pgTable, uuid, text, integer, timestamp, pgEnum, index } from "drizzle-orm/pg-core";
+
+export const roleEnum = pgEnum("role", ["owner", "contractor"]);
+export const milestoneStatusEnum = pgEnum("milestone_status", [
+  "pending",
+  "in_progress",
+  "submitted",
+  "revision",
+  "verified",
+]);
+export const changeCategoryEnum = pgEnum("change_category", [
+  "owner_change",
+  "contractor_error",
+  "site_condition",
+]);
+export const changeStatusEnum = pgEnum("change_status", ["requested", "quoted", "approved", "rejected"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["bank", "cash", "cheque"]);
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  role: roleEnum("role").notNull(),
+  phone: text("phone"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const projects = pgTable("projects", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  title: text("title").notNull(),
+  location: text("location").notNull(),
+  plotSize: text("plot_size"),
+  ownerId: uuid("owner_id").notNull().references(() => users.id),
+  contractorId: uuid("contractor_id").notNull().references(() => users.id),
+  ownerSignedAt: timestamp("owner_signed_at", { withTimezone: true }),
+  contractorSignedAt: timestamp("contractor_signed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const milestones = pgTable(
+  "milestones",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    title: text("title").notNull(),
+    amount: integer("amount").notNull(),
+    status: milestoneStatusEnum("status").notNull().default("pending"),
+    proofPhoto: text("proof_photo"),
+    proofNote: text("proof_note"),
+    revisionNote: text("revision_note"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  },
+  (t) => [index("milestones_project_idx").on(t.projectId)],
+);
+
+export const changeOrders = pgTable(
+  "change_orders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    number: integer("number").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    category: changeCategoryEnum("category").notNull(),
+    status: changeStatusEnum("status").notNull().default("requested"),
+    // Signed PKR: positive = addition to the bill, negative = deduction.
+    amount: integer("amount"),
+    extraDays: integer("extra_days"),
+    photo: text("photo"),
+    requestedById: uuid("requested_by_id").notNull().references(() => users.id),
+    quotedAt: timestamp("quoted_at", { withTimezone: true }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    decisionNote: text("decision_note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("change_orders_project_idx").on(t.projectId)],
+);
+
+export const payments = pgTable(
+  "payments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    amount: integer("amount").notNull(),
+    method: paymentMethodEnum("method").notNull(),
+    reference: text("reference"),
+    note: text("note"),
+    paidOn: timestamp("paid_on", { withTimezone: true }).notNull().defaultNow(),
+    confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("payments_project_idx").on(t.projectId)],
+);
+
+// Append-only: rows are only ever inserted, never updated or deleted by the app.
+export const auditEvents = pgTable(
+  "audit_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+    actorName: text("actor_name").notNull(),
+    actorRole: roleEnum("actor_role").notNull(),
+    action: text("action").notNull(),
+    detail: text("detail"),
+    device: text("device"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("audit_project_idx").on(t.projectId, t.createdAt)],
+);
+
+export type User = typeof users.$inferSelect;
+export type Project = typeof projects.$inferSelect;
+export type Milestone = typeof milestones.$inferSelect;
+export type ChangeOrder = typeof changeOrders.$inferSelect;
+export type Payment = typeof payments.$inferSelect;
+export type AuditEvent = typeof auditEvents.$inferSelect;
