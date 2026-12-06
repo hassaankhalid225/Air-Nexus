@@ -7,19 +7,23 @@ import { and, eq, max } from "drizzle-orm";
 import { db } from "@/db";
 import { auditEvents, changeOrders, milestones, payments, projects, users } from "@/db/schema";
 import { requireUser, type SessionUser } from "@/lib/auth/session";
-import { getProjectForUser } from "@/lib/projects";
+import bcrypt from "bcryptjs";
+import { getProjectForUser, listContractorsForOwner } from "@/lib/projects";
 import { CATEGORY_LABEL, MAX_PHOTO_BYTES, isSigned } from "@/lib/domain";
 import { formatPKR, formatSignedPKR } from "@/lib/format";
-import { changeSchema, paymentSchema, projectSchema, quoteSchema, type FormState } from "@/lib/validation";
+import { changeSchema, newContractorSchema, paymentSchema, projectSchema, quoteSchema, type FormState } from "@/lib/validation";
 
 type Ctx = Awaited<ReturnType<typeof getProjectForUser>>;
 
 const fail = (message: string): FormState => ({ ok: false, message });
 const done = (message: string): FormState => ({ ok: true, message });
 
-function firstError(err: { flatten(): { fieldErrors: Record<string, string[] | undefined>; formErrors: string[] } }) {
-  const f = err.flatten();
-  return Object.values(f.fieldErrors).flat()[0] ?? f.formErrors[0] ?? "Please check the form.";
+function firstError(err: { issues: { path: PropertyKey[]; message: string }[] }) {
+  const issue = err.issues[0];
+  if (!issue) return "Please check the form.";
+  // Say which milestone row is wrong, e.g. "Milestone 3: At least Rs 1,000".
+  if (issue.path[0] === "milestones" && typeof issue.path[1] === "number") return `Milestone ${issue.path[1] + 1}: ${issue.message}`;
+  return issue.message;
 }
 
 /** Short device label for the audit trail ("Chrome · Android"). */
@@ -68,14 +72,49 @@ export async function createProject(_prev: FormState, formData: FormData): Promi
     title: formData.get("title"),
     location: formData.get("location"),
     plotSize: formData.get("plotSize") || undefined,
-    contractorId: formData.get("contractorId"),
-    milestones: titles.map((t, i) => ({ title: t, amount: amounts[i] })).filter((m) => m.title || m.amount),
+    milestones: titles
+      .map((t, i) => ({ title: t, amount: amounts[i] }))
+      .filter((m) => m.title.trim() || m.amount.trim()),
   });
   if (!parsed.success) return fail(firstError(parsed.error));
-  const [contractor] = await db.select().from(users).where(and(eq(users.id, parsed.data.contractorId), eq(users.role, "contractor")));
-  if (!contractor) return fail("That thekedar account was not found.");
+
+  // The owner either picks a thekedar they already added, or creates the thekedar's login right here.
+  const mode = formData.get("contractorMode") === "new" ? "new" : "existing";
+  let newContractor: { name: string; email: string; phone?: string; password: string } | null = null;
+  let contractor: { id: string; name: string } | undefined;
+  if (mode === "new") {
+    const c = newContractorSchema.safeParse({
+      contractorName: formData.get("contractorName"),
+      contractorEmail: formData.get("contractorEmail"),
+      contractorPhone: formData.get("contractorPhone") || undefined,
+      contractorPassword: formData.get("contractorPassword"),
+    });
+    if (!c.success) return fail(firstError(c.error));
+    const [taken] = await db.select({ id: users.id }).from(users).where(eq(users.email, c.data.contractorEmail));
+    if (taken) return fail("That email already has an account — choose the thekedar from the list or use another email.");
+    newContractor = { name: c.data.contractorName, email: c.data.contractorEmail, phone: c.data.contractorPhone, password: c.data.contractorPassword };
+  } else {
+    const allowed = await listContractorsForOwner(user.id);
+    contractor = allowed.find((c) => c.id === String(formData.get("contractorId") ?? ""));
+    if (!contractor) return fail("Choose a thekedar, or add a new one.");
+  }
 
   const projectId = await db.transaction(async (tx) => {
+    if (newContractor) {
+      const [created] = await tx
+        .insert(users)
+        .values({
+          name: newContractor.name,
+          email: newContractor.email,
+          phone: newContractor.phone,
+          role: "contractor",
+          passwordHash: await bcrypt.hash(newContractor.password, 10),
+          createdById: user.id,
+        })
+        .returning({ id: users.id, name: users.name });
+      contractor = created;
+    }
+    if (!contractor) throw new Error("contractor missing after creation");
     const [p] = await tx
       .insert(projects)
       .values({ title: parsed.data.title, location: parsed.data.location, plotSize: parsed.data.plotSize, ownerId: user.id, contractorId: contractor.id })
@@ -84,7 +123,8 @@ export async function createProject(_prev: FormState, formData: FormData): Promi
     return p.id;
   });
   const baseline = parsed.data.milestones.reduce((s, m) => s + m.amount, 0);
-  await audit(projectId, user, "Created project", `${parsed.data.milestones.length} milestones · baseline ${formatPKR(baseline)} · thekedar ${contractor.name}`);
+  if (newContractor) await audit(projectId, user, "Created thekedar login", `${newContractor.name} · ${newContractor.email}`);
+  await audit(projectId, user, "Created project", `${parsed.data.milestones.length} milestones · baseline ${formatPKR(baseline)}`);
   revalidatePath("/projects");
   redirect(`/projects/${projectId}`);
 }

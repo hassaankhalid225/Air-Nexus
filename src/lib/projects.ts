@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
-import { asc, desc, eq, or } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { auditEvents, changeOrders, milestones, payments, projects, users } from "@/db/schema";
@@ -16,6 +16,7 @@ const projectSelect = {
   ownerPhone: ownerUser.phone,
   contractorName: contractorUser.name,
   contractorPhone: contractorUser.phone,
+  contractorEmail: contractorUser.email,
 };
 
 export async function listProjects(user: SessionUser) {
@@ -61,6 +62,12 @@ export async function getProjectData(projectId: string) {
   return { milestones: ms, changeOrders: cos, payments: pays, events, ledger: computeLedger(ms, cos, pays) };
 }
 
-export async function listContractors() {
-  return db.select({ id: users.id, name: users.name }).from(users).where(eq(users.role, "contractor")).orderBy(asc(users.name));
+/** Thekedars this owner created, plus any already working on the owner's projects. Never everyone's. */
+export async function listContractorsForOwner(ownerId: string) {
+  const onMyProjects = db.select({ id: projects.contractorId }).from(projects).where(eq(projects.ownerId, ownerId));
+  return db
+    .select({ id: users.id, name: users.name, email: users.email })
+    .from(users)
+    .where(and(eq(users.role, "contractor"), or(eq(users.createdById, ownerId), inArray(users.id, onMyProjects))))
+    .orderBy(asc(users.name));
 }

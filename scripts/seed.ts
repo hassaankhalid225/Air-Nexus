@@ -29,13 +29,17 @@ async function main() {
   await db.delete(s.users);
 
   const passwordHash = await bcrypt.hash("demo1234", 10);
-  const [owner, contractor, owner2] = await db
+  const [owner, owner2] = await db
     .insert(s.users)
     .values([
       { name: "Ayesha Raza", email: "owner@airnexus.demo", passwordHash, role: "owner", phone: "0300 1234567" },
-      { name: "Rashid Mehmood (Rashid Builders)", email: "thekedar@airnexus.demo", passwordHash, role: "contractor", phone: "0321 7654321" },
       { name: "Bilal Ahmed", email: "bilal@airnexus.demo", passwordHash, role: "owner", phone: "0333 1112223" },
     ])
+    .returning();
+  // Thekedars never sign up themselves: the owner creates their login.
+  const [contractor] = await db
+    .insert(s.users)
+    .values({ name: "Rashid Mehmood (Rashid Builders)", email: "thekedar@airnexus.demo", passwordHash, role: "contractor", phone: "0321 7654321", createdById: owner.id })
     .returning();
 
   const [house] = await db

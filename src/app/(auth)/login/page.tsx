@@ -11,6 +11,9 @@ export default function LoginPage() {
         New here? <Link href="/signup" className="font-medium text-blueprint underline-offset-4 hover:underline">Create an account</Link>
       </p>
       <LoginForm />
+      <p className="mt-4 text-xs text-muted">
+        Thekedar? You don&apos;t sign up — the owner creates your login and shares it with you.
+      </p>
     </div>
   );
 }

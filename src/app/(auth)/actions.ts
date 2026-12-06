@@ -29,7 +29,7 @@ export async function signup(_prev: FormState, formData: FormData): Promise<Form
     .values({
       name: parsed.data.name,
       email: parsed.data.email,
-      role: parsed.data.role,
+      role: "owner",
       passwordHash: await bcrypt.hash(parsed.data.password, 10),
     })
     .returning({ id: users.id });

@@ -34,7 +34,7 @@ export async function destroySession() {
   (await cookies()).delete(COOKIE);
 }
 
-export type SessionUser = Omit<User, "passwordHash">;
+export type SessionUser = Omit<User, "passwordHash" | "createdById">;
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const token = (await cookies()).get(COOKIE)?.value;

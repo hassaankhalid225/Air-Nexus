@@ -13,7 +13,7 @@ export default async function ProjectLayout({
 }) {
   const { id } = await params;
   const user = await requireUser();
-  const { project, ownerName, contractorName } = await getProjectForUser(id, user);
+  const { project, ownerName, contractorName, contractorEmail } = await getProjectForUser(id, user);
   const data = await getProjectData(id);
   const isOwner = project.ownerId === user.id;
   // Badges count items waiting on *this* user.
@@ -37,6 +37,11 @@ export default async function ProjectLayout({
           <p className="text-sm text-muted">
             Owner <span className="font-medium text-ink">{ownerName}</span> · Thekedar{" "}
             <span className="font-medium text-ink">{contractorName}</span>
+            {isOwner && (
+              <span className="mt-0.5 block text-xs sm:text-right">
+                Thekedar signs in with <span className="font-mono text-ink">{contractorEmail}</span>
+              </span>
+            )}
           </p>
         </div>
         <div className="mt-4 border-b border-line">

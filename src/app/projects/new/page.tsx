@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
-import { listContractors } from "@/lib/projects";
+import { listContractorsForOwner } from "@/lib/projects";
 import { NewProjectForm } from "./new-project-form";
 
 export const metadata = { title: "New project — Air-Nexus" };
@@ -23,7 +23,7 @@ export default async function NewProjectPage() {
     );
   }
 
-  const contractors = await listContractors();
+  const contractors = await listContractorsForOwner(user.id);
 
   return (
     <div className="mx-auto max-w-3xl">

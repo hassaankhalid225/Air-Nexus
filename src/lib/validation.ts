@@ -9,7 +9,13 @@ export const signupSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(80),
   email: z.string().trim().toLowerCase().email("Enter a valid email"),
   password: z.string().min(8, "At least 8 characters").max(100),
-  role: z.enum(["owner", "contractor"], { message: "Choose owner or thekedar" }),
+});
+
+export const newContractorSchema = z.object({
+  contractorName: z.string().trim().min(2, "Enter the thekedar's name").max(80),
+  contractorEmail: z.string().trim().toLowerCase().email("Enter a valid email for the thekedar's login"),
+  contractorPhone: z.string().trim().max(20).optional(),
+  contractorPassword: z.string().min(8, "Thekedar's password needs at least 8 characters").max(100),
 });
 
 const rupees = (label: string) =>
@@ -19,7 +25,6 @@ export const projectSchema = z.object({
   title: z.string().trim().min(3, "Give the project a name").max(80),
   location: z.string().trim().min(5, "Enter the site address").max(160),
   plotSize: z.string().trim().max(30).optional(),
-  contractorId: z.string().uuid("Choose a thekedar"),
   milestones: z
     .array(
       z.object({
